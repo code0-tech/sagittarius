@@ -20,6 +20,7 @@ RSpec.describe StorageObjectPolicy do
 
     it { is_expected.to be_allowed(:read_storage_object) }
     it { is_expected.to be_disallowed(:delete_storage_object) }
+    it { is_expected.to be_disallowed(:update_storage_object) }
   end
 
   context 'when the storage object belongs to a project of the personal namespace' do
@@ -30,6 +31,7 @@ RSpec.describe StorageObjectPolicy do
     it { is_expected.to be_allowed(:read_storage_object) }
     it { is_expected.to be_allowed(:create_storage_object) }
     it { is_expected.to be_allowed(:delete_storage_object) }
+    it { is_expected.to be_allowed(:update_storage_object) }
   end
 
   context 'when the user is only a member without project abilities' do
@@ -57,6 +59,7 @@ RSpec.describe StorageObjectPolicy do
       it { is_expected.to be_allowed(:read_storage_object) }
       it { is_expected.to be_allowed(:create_storage_object) }
       it { is_expected.to be_disallowed(:delete_storage_object) }
+      it { is_expected.to be_disallowed(:update_storage_object) }
     end
 
     context 'when assigned to another project only' do

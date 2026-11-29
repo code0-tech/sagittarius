@@ -32,6 +32,7 @@ class NamespaceRoleAbility < ApplicationRecord
     update_module_configurations: { db: 27, description: 'Allows to update module configurations in the project' },
     create_storage_object: { db: 28, description: 'Allows to upload files into the project' },
     delete_storage_object: { db: 29, description: 'Allows to delete files of the project' },
+    update_storage_object: { db: 30, description: 'Allows to rename files of the project and change their expiry' },
   }.with_indifferent_access
 
   enum :ability, ABILITIES.transform_values { |v| v[:db] }, prefix: :can

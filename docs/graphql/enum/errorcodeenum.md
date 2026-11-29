@@ -18,6 +18,7 @@ Represents the available error responses
 | `DATA_TYPE_NOT_FOUND` | The data type with the given identifier was not found |
 | `EMAIL_VERIFICATION_SEND_FAILED` | Failed to send the email verification |
 | `EXECUTION_USAGE_RECORDING_FAILED` | Failed to record execution usage counters |
+| `EXPIRES_AT_IN_PAST` | The expiry timestamp must lie in the future |
 | `EXTERNAL_IDENTITY_DOES_NOT_EXIST` | This external identity does not exist |
 | `FAILED_TO_INVALIDATE_OLD_BACKUP_CODES` | The old backup codes could not be deleted |
 | `FAILED_TO_RESET_PASSWORD` | Failed to reset the user password |

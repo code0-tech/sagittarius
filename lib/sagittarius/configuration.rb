@@ -48,6 +48,11 @@ module Sagittarius
       config.dig(:rails, :file_storage, :external_url).to_s.chomp('/')
     end
 
+    # ActiveStorage service (a key of config/storage.yml) holding the file bytes: `local` or `s3`.
+    def self.file_storage_service
+      config.dig(:rails, :file_storage, :service).to_s.presence&.to_sym || :local
+    end
+
     def self.defaults
       {
         rails: {
@@ -73,6 +78,15 @@ module Sagittarius
           },
           file_storage: {
             external_url: 'http://localhost:8080',
+            service: 'local',
+            s3: {
+              bucket: nil,
+              region: 'us-east-1',
+              endpoint: nil,
+              force_path_style: false,
+              access_key_id: nil,
+              secret_access_key: nil,
+            },
           },
           log_level: 'info',
           mailer: {

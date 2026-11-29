@@ -52,6 +52,7 @@ class AuditEvent < ApplicationRecord
     user_custom_attribute_updated: 46, # Cloud-specific
     storage_object_created: 47,
     storage_object_deleted: 48,
+    storage_object_updated: 49,
   }.with_indifferent_access
 
   # rubocop:disable-next Lint/StructNewOverride

@@ -125,6 +125,7 @@ class ErrorCode
       invalid_expires_at: { description: 'The expiry timestamp is not a valid epoch milliseconds value' },
       invalid_storage_object: { description: 'The storage object is invalid because of active model errors' },
       storage_object_not_found: { description: 'The storage object with the given identifier was not found' },
+      expires_at_in_past: { description: 'The expiry timestamp must lie in the future' },
     }
   end
 end

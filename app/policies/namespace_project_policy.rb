@@ -39,4 +39,5 @@ class NamespaceProjectPolicy < BasePolicy
   customizable_permission :delete_flow
   customizable_permission :create_storage_object
   customizable_permission :delete_storage_object
+  customizable_permission :update_storage_object
 end

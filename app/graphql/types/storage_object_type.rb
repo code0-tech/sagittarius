@@ -19,7 +19,7 @@ module Types
     field :download_url, String, null: true,
                                  description: 'Short-lived signed absolute URL to fetch the file bytes'
 
-    expose_abilities %i[delete_storage_object]
+    expose_abilities %i[delete_storage_object update_storage_object]
 
     id_field StorageObject
     timestamps

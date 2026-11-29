@@ -14,7 +14,7 @@ module Mutations
         storage_object = SagittariusSchema.object_from_id(id)
 
         unless storage_object.is_a?(::StorageObject)
-          return { storage_object: nil, errors: [create_error(:not_found, 'Invalid storage object')] }
+          return { storage_object: nil, errors: [create_error(:storage_object_not_found, 'Invalid storage object')] }
         end
 
         ::StorageObjects::DeleteService.new(current_authentication, storage_object)

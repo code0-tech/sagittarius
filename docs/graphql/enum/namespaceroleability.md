@@ -35,3 +35,4 @@ Represents abilities that can be granted to roles in namespaces.
 | `UPDATE_NAMESPACE_ROLE` | Allows to update the namespace role |
 | `UPDATE_ORGANIZATION` | Allows to update the organization |
 | `UPDATE_RUNTIME` | Allows to update a runtime globally or for the namespace |
+| `UPDATE_STORAGE_OBJECT` | Allows to rename files of the project and change their expiry |

@@ -109,6 +109,9 @@ gem 'code0-zero_track', '0.1.0', require: %w[code0/zero_track/features/database_
 
 gem 'image_processing', '>= 1.2'
 
+# ActiveStorage S3 service (rails.file_storage.service: s3), loaded by ActiveStorage on demand
+gem 'aws-sdk-s3', '~> 1.0', require: false
+
 gem 'json-schema', '~> 6.0'
 
 gem 'triangulum', '0.41.0'
