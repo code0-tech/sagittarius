@@ -1,5 +1,21 @@
 rails:
   log_level: info
+  file_storage:
+    # Gateway HTTP ingress as reachable by actions; signed upload/download URLs are built from it
+    external_url: 'http://localhost:8080'
+    # Where the file bytes are stored: `local` (disk under storage/) or `s3`
+    service: local
+    # Used when service is `s3`. Works with AWS and S3-compatible stores (MinIO, Garage, Ceph, ...).
+    s3:
+      bucket:
+      region: us-east-1
+      # Set for self-hosted stores, e.g. http://minio:9000; leave empty for AWS
+      endpoint:
+      # Self-hosted stores usually need path-style URLs (http://minio:9000/<bucket>/<key>)
+      force_path_style: false
+      # Leave both empty to use the AWS default credential chain (AWS_* env, instance profile, ...)
+      access_key_id:
+      secret_access_key:
   mailer:
     from: Code0 <testmail@code0.tech>
     smtp_settings:

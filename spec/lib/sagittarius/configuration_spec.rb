@@ -83,6 +83,20 @@ RSpec.describe Sagittarius::Configuration do
     end
   end
 
+  describe '.file_storage_service' do
+    it 'defaults to local' do
+      allow(described_class).to receive(:config).and_return(described_class.defaults)
+
+      expect(described_class.file_storage_service).to eq(:local)
+    end
+
+    it 'returns the configured service' do
+      allow(described_class).to receive(:config).and_return(rails: { file_storage: { service: 's3' } })
+
+      expect(described_class.file_storage_service).to eq(:s3)
+    end
+  end
+
   describe '.defaults' do
     before do
       # we don't want to require every cron job in the example config

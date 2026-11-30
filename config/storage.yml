@@ -6,13 +6,20 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-# Use bin/rails credentials:edit to set the AWS secrets (as aws:access_key_id|secret_access_key)
-# amazon:
-#   service: S3
-#   access_key_id: <%= Rails.application.credentials.dig(:aws, :access_key_id) %>
-#   secret_access_key: <%= Rails.application.credentials.dig(:aws, :secret_access_key) %>
-#   region: us-east-1
-#   bucket: your_own_bucket-<%= Rails.env %>
+# Configured through `rails.file_storage.s3` in the Sagittarius config, selected with `rails.file_storage.service: s3`.
+<% s3 = Sagittarius::Configuration.config.dig(:rails, :file_storage, :s3) || {} %>
+s3:
+  service: S3
+  bucket: <%= s3[:bucket].to_json %>
+  region: <%= s3[:region].to_json %>
+  force_path_style: <%= Sagittarius::Utils.to_boolean(s3[:force_path_style], default: false) %>
+<% if s3[:endpoint].present? %>
+  endpoint: <%= s3[:endpoint].to_json %>
+<% end %>
+<% if s3[:access_key_id].present? %>
+  access_key_id: <%= s3[:access_key_id].to_json %>
+  secret_access_key: <%= s3[:secret_access_key].to_json %>
+<% end %>
 
 # Remember not to checkin your GCS keyfile to a repository
 # google:

@@ -43,6 +43,16 @@ module Sagittarius
       end
     end
 
+    # Base URL of the gateway HTTP ingress as reachable by actions; signed file URLs are built from it.
+    def self.file_storage_external_url
+      config.dig(:rails, :file_storage, :external_url).to_s.chomp('/')
+    end
+
+    # ActiveStorage service (a key of config/storage.yml) holding the file bytes: `local` or `s3`.
+    def self.file_storage_service
+      config.dig(:rails, :file_storage, :service).to_s.presence&.to_sym || :local
+    end
+
     def self.defaults
       {
         rails: {
@@ -65,6 +75,18 @@ module Sagittarius
             host: 'localhost:50060',
             jwt_secret: nil,
             jwt_ttl_seconds: 300,
+          },
+          file_storage: {
+            external_url: 'http://localhost:8080',
+            service: 'local',
+            s3: {
+              bucket: nil,
+              region: 'us-east-1',
+              endpoint: nil,
+              force_path_style: false,
+              access_key_id: nil,
+              secret_access_key: nil,
+            },
           },
           log_level: 'info',
           mailer: {
@@ -128,6 +150,11 @@ module Sagittarius
         reset_expired_flow_disables: {
           cron: '0 * * * *',
           class: 'ResetExpiredFlowDisablesJob',
+          set: { queue: 'cron' },
+        },
+        cleanup_storage_objects: {
+          cron: '0 * * * *',
+          class: 'StorageObjects::CleanupJob',
           set: { queue: 'cron' },
         },
       }
