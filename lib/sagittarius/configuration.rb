@@ -134,7 +134,7 @@ module Sagittarius
 
       Sagittarius::Extensions.ee do
         jobs[:sweep_unlicensed_runtime_flows] = {
-          cron: '* * * * *',
+          cron: '0 */6 * * *',
           class: 'SweepUnlicensedRuntimeFlowsJob',
           set: { queue: 'cron' },
         }
