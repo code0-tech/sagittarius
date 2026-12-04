@@ -90,7 +90,7 @@ gem 'code0-zero_track', '0.1.0', require: %w[code0/zero_track/features/database_
 
 gem 'image_processing', '>= 1.2'
 
-gem 'json-schema', '~> 6.0'
+gem 'json_schemer', '~> 2.5'
 
 gem 'triangulum', '0.41.0'
 
