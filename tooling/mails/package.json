@@ -9,10 +9,10 @@
     "export:erb": "node export-erb.mjs"
   },
   "devDependencies": {
-    "@react-email/ui": "6.9.1",
+    "@react-email/ui": "6.11.17",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "react-email": "6.9.1",
+    "react-email": "6.11.17",
     "react-dom": "19.3.1",
     "react": "19.3.1"
   }
