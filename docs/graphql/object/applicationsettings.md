@@ -9,6 +9,7 @@ Represents the application settings
 | Name | Type | Description |
 |------|------|-------------|
 | `adminStatusVisible` | [`Boolean!`](../scalar/boolean.md) | Shows if admin status can be queried by non-administrators |
+| `captchaProvider` | [`CaptchaProvider!`](../object/captchaprovider.md) | The captcha provider configuration |
 | `identityProviders` | [`IdentityProviderConnection!`](../object/identityproviderconnection.md) | List of configured identity providers |
 | `legalNoticeUrl` | [`String`](../scalar/string.md) | URL to the legal notice page |
 | `organizationCreationRestricted` | [`Boolean!`](../scalar/boolean.md) | Shows if organization creation is restricted to administrators |

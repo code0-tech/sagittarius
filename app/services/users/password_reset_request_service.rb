@@ -4,15 +4,19 @@ module Users
   class PasswordResetRequestService
     include Sagittarius::Database::Transactional
 
-    attr_reader :user
+    attr_reader :user, :captcha
 
-    def initialize(user)
+    def initialize(user, captcha: nil)
       @user = user
+      @captcha = captcha
     end
 
     def execute
+      captcha_response = ValidateCaptchaService.new(captcha).execute
+      return captcha_response unless captcha_response.success?
+
       if user.nil?
-        return ServiceResponse.success(message: 'Sent password reset email') # Do not reveal whether user exists
+        return ServiceResponse.success(payload: 'Sent password reset email') # Do not reveal whether user exists
       end
 
       UserMailer.with(
@@ -30,7 +34,7 @@ module Users
         }
       )
 
-      ServiceResponse.success(message: 'Sent password reset email')
+      ServiceResponse.success(payload: 'Sent password reset email')
     end
   end
 end

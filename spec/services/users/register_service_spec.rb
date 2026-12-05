@@ -128,4 +128,46 @@ RSpec.describe Users::RegisterService do
       it { expect(service_response.payload[:details].full_messages).to include("Password can't be blank") }
     end
   end
+
+  context 'when captcha is given' do
+    subject(:service_response) { described_class.new(username, email, password, captcha: captcha).execute }
+
+    let(:username) { generate(:username) }
+    let(:email) { generate(:email) }
+    let(:password) { generate(:password) }
+    let(:captcha) { { cloudflare_turnstile_response: 'x' } }
+
+    before do
+      allow(ValidateCaptchaService).to receive(:new).with(captcha).and_return(
+        instance_double(ValidateCaptchaService, execute: captcha_response)
+      )
+    end
+
+    context 'when captcha validation fails' do
+      let(:captcha_response) { ServiceResponse.error(error_code: :captcha_failed) }
+
+      it { is_expected.to be_error }
+      it { expect(service_response.payload[:error_code]).to eq(:captcha_failed) }
+
+      it 'does not create a user' do
+        expect { service_response }.not_to change { User.count }
+      end
+
+      context 'when user registration is disabled' do
+        before { stub_application_settings(user_registration_enabled: false) }
+
+        it 'rejects before checking the captcha' do
+          expect(service_response.payload[:error_code]).to eq(:registration_disabled)
+          expect(ValidateCaptchaService).not_to have_received(:new)
+        end
+      end
+    end
+
+    context 'when captcha validation succeeds' do
+      let(:captcha_response) { ServiceResponse.success(payload: :captcha_passed) }
+
+      it { is_expected.to be_success }
+      it { expect { service_response }.to change { User.count }.by(1) }
+    end
+  end
 end

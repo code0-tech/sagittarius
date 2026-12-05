@@ -19,6 +19,7 @@ class ApplicationSetting < ApplicationRecord
     privacy_url: 6,
     legal_notice_url: 7,
     runtime_max_heartbeat_interval_minutes: 8,
+    captcha_provider: 9,
   }.with_indifferent_access
 
   BOOLEAN_OPTIONS = %i[user_registration_enabled organization_creation_restricted admin_status_visible].freeze
@@ -51,6 +52,12 @@ class ApplicationSetting < ApplicationRecord
   NUMBER_OPTIONS.each do |option|
     validates :value, numericality: true, if: :"#{option}?"
   end
+
+  validates :value, 'sagittarius/validators/json_schema': {
+                      filename: 'application_settings/CaptchaProvider',
+                      hash_conversion: true,
+                    },
+                    if: :captcha_provider?
 
   def validate_value
     return if URL_OPTIONS.map(&:to_s).include?(setting) && value.nil?

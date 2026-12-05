@@ -14,6 +14,8 @@ Represents the available error responses
 | `CANNOT_MODIFY_OWN_BLOCKED_STATUS` | Users cannot modify their own blocked status |
 | `CANNOT_REMOVE_LAST_ADMINISTRATOR` | This action would remove the last administrator |
 | `CANNOT_REMOVE_LAST_ADMIN_ABILITY` | This action would remove the last administrative ability |
+| `CAPTCHA_FAILED` | Invalid captcha response provided |
+| `CAPTCHA_REQUIRED` | Captcha response is required |
 | `CYCLIC_DATA_TYPE_REFERENCE` | A data type dependency cycle was detected |
 | `DATA_TYPE_NOT_FOUND` | The data type with the given identifier was not found |
 | `EMAIL_VERIFICATION_SEND_FAILED` | Failed to send the email verification |

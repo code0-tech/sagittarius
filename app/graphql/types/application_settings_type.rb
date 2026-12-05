@@ -36,5 +36,9 @@ module Types
     field :runtime_max_heartbeat_interval_minutes, GraphQL::Types::Int,
           null: false,
           description: 'The maximum amount of minutes a runtime is shown as connected after the last heartbeat'
+
+    field :captcha_provider, Types::CaptchaProviderType,
+          null: false,
+          description: 'The captcha provider configuration'
   end
 end

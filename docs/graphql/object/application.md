@@ -8,6 +8,7 @@ Represents the application instance
 
 | Name | Type | Description |
 |------|------|-------------|
+| `captchaProvider` | [`CaptchaProviderBasic!`](../object/captchaproviderbasic.md) | Configured captcha provider |
 | `currentLicense` | [`License`](../object/license.md) | (EE only) Currently active license of the instance |
 | `identityProviders` | [`IdentityProviderBasicConnection!`](../object/identityproviderbasicconnection.md) | Configured identity providers for login and registration |
 | `legalNoticeUrl` | [`String`](../scalar/string.md) | URL to the legal notice page |

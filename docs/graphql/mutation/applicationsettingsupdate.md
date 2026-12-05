@@ -9,6 +9,7 @@ Update application settings.
 | Name | Type | Description |
 |------|------|-------------|
 | `adminStatusVisible` | [`Boolean`](../scalar/boolean.md) | Set if admin status can be queried by non-administrators. |
+| `captchaProvider` | [`CaptchaProviderInput`](../input_object/captchaproviderinput.md) | Set the captcha provider configuration |
 | `clientMutationId` | [`String`](../scalar/string.md) | A unique identifier for the client performing the mutation. |
 | `identityProviders` | [`[IdentityProviderInput!]`](../input_object/identityproviderinput.md) | Set the list of configured identity providers. |
 | `legalNoticeUrl` | [`String`](../scalar/string.md) | Set the URL to the legal notice page. |

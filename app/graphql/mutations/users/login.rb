@@ -15,6 +15,8 @@ module Mutations
 
       argument :mfa, Types::Input::MfaInput, required: false, description: 'The data of the mfa login'
 
+      argument :captcha, Types::Input::CaptchaInput, required: false, description: 'The captcha challenge response'
+
       require_one_of %i[email username]
 
       def resolve(args)

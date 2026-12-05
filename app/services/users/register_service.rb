@@ -5,18 +5,22 @@ module Users
     include Sagittarius::Database::Transactional
     include Code0::ZeroTrack::Loggable
 
-    attr_reader :username, :email, :password
+    attr_reader :username, :email, :password, :captcha
 
-    def initialize(username, email, password)
+    def initialize(username, email, password, captcha: nil)
       @username = username
       @email = email
       @password = password
+      @captcha = captcha
     end
 
     def execute
       unless ApplicationSetting.current[:user_registration_enabled]
         return ServiceResponse.error(message: 'User registration is disabled', error_code: :registration_disabled)
       end
+
+      captcha_response = ValidateCaptchaService.new(captcha).execute
+      return captcha_response unless captcha_response.success?
 
       transactional do |t|
         user = User.create(username: username, email: email, password: password)

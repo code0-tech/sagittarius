@@ -159,4 +159,36 @@ RSpec.describe Users::LoginService do
       is_expected.not_to create_audit_event
     end
   end
+
+  context 'when captcha is given' do
+    let(:password) { generate(:password) }
+    let!(:current_user) { create(:user, password: password) }
+    let(:captcha) { { cloudflare_turnstile_response: 'x' } }
+    let(:params) { { email: current_user.email, password: password, captcha: captcha } }
+
+    before do
+      allow(ValidateCaptchaService).to receive(:new).with(captcha).and_return(
+        instance_double(ValidateCaptchaService, execute: captcha_response)
+      )
+    end
+
+    context 'when captcha validation fails' do
+      let(:captcha_response) { ServiceResponse.error(error_code: :captcha_failed, details: 'bad') }
+
+      it { is_expected.to be_error }
+      it { expect(service_response.payload[:error_code]).to eq(:captcha_failed) }
+
+      it 'does not create a session or audit event' do
+        expect { service_response }.not_to change { UserSession.count }
+        is_expected.not_to create_audit_event(:user_logged_in)
+      end
+    end
+
+    context 'when captcha validation succeeds' do
+      let(:captcha_response) { ServiceResponse.success(payload: :captcha_passed) }
+
+      it { is_expected.to be_success }
+      it { expect(service_response.payload).to be_a(UserSession) }
+    end
+  end
 end
