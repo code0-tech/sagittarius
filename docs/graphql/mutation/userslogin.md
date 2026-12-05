@@ -8,6 +8,7 @@ Login to an existing user
 
 | Name | Type | Description |
 |------|------|-------------|
+| `captcha` | [`CaptchaInput`](../input_object/captchainput.md) | The captcha challenge response |
 | `clientMutationId` | [`String`](../scalar/string.md) | A unique identifier for the client performing the mutation. |
 | `email` | [`String`](../scalar/string.md) | Email of the user |
 | `mfa` | [`MfaInput`](../input_object/mfainput.md) | The data of the mfa login |

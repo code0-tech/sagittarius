@@ -180,6 +180,46 @@ RSpec.describe ApplicationSetting do
       end
     end
 
+    context 'when validating captcha providers' do
+      it 'allows no configurations when disabled' do
+        setting = described_class.new(setting: :captcha_provider, value: { enabled: false })
+        expect(setting).to be_valid
+      end
+
+      it 'allows configurations when disabled' do
+        setting = described_class.new(
+          setting: :captcha_provider,
+          value: {
+            enabled: false,
+            cloudflare_turnstile: {
+              sitekey: 'test',
+              secret_key: 'secret_test',
+            },
+          }
+        )
+        expect(setting).to be_valid
+      end
+
+      it 'requires configuration when enabled' do
+        setting = described_class.new(setting: :captcha_provider, value: { enabled: true })
+        expect(setting).not_to be_valid
+      end
+
+      it 'allows configurations when enabled' do
+        setting = described_class.new(
+          setting: :captcha_provider,
+          value: {
+            enabled: true,
+            cloudflare_turnstile: {
+              sitekey: 'test',
+              secret_key: 'secret_test',
+            },
+          }
+        )
+        expect(setting).to be_valid
+      end
+    end
+
     context 'when validating default settings' do
       described_class.find_each do |setting|
         it "#{setting.setting} is valid" do

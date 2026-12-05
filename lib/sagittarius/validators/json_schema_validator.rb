@@ -25,52 +25,21 @@ module Sagittarius
         value = JSON.parse(JSON.dump(value)) if options[:hash_conversion] == true
         value = JSON.parse(value.to_s) if options[:parse_json] == true && !value.nil?
 
-        if options[:detail_errors]
-          begin
-            JSON::Validator.validate!(schema_path, value)
-          rescue JSON::Schema::ValidationError, JSON::Schema::SchemaError => e
-            record.errors.add(attribute, e.message)
-          end
-        else
-          record.errors.add(attribute, error_message) unless valid_schema?(value)
-        end
+        errors = JSONSchemer.schema(schema_path).validate(value).pluck('error').compact
+
+        record.errors.add(attribute, errors.join(', ')) unless errors.empty?
       end
 
       private
 
       attr_reader :base_directory
 
-      def format_error_message(error)
-        case error['type']
-        when 'oneOf'
-          format_one_of_error(error)
-        else
-          error['error']
-        end
-      end
-
-      def format_one_of_error(error)
-        if error['errors'].present?
-          error['errors'].map { |e| format_error_message(e) }.join(', ')
-        else
-          error['error']
-        end
-      end
-
-      def valid_schema?(value)
-        JSON::Validator.validate(schema_path, value, validate_schema: true)
-      end
-
       def schema_path
-        @schema_path ||= Rails.root.join(*base_directory, filename_with_extension).to_s
+        @schema_path ||= Rails.root.join(*base_directory, filename_with_extension)
       end
 
       def filename_with_extension
         "#{options[:filename]}.json"
-      end
-
-      def error_message
-        options[:message] || 'is not a valid JSON schema'
       end
     end
   end

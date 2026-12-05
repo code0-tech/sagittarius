@@ -90,7 +90,7 @@ gem 'code0-zero_track', '0.1.0', require: %w[code0/zero_track/features/database_
 
 gem 'image_processing', '>= 1.2'
 
-gem 'json-schema', '~> 6.0'
+gem 'json_schemer', '~> 2.5'
 
 gem 'triangulum', '0.41.0'
 
@@ -102,3 +102,6 @@ gem 'opentelemetry-exporter-otlp-logs', '~> 0.7.0' # we need this to get logs
 gem 'opentelemetry-exporter-otlp-metrics', '~> 0.15.0' # we need this to get metrics
 gem 'opentelemetry-instrumentation-all', '~> 0.102.0' # we need this for logs and traces
 gem 'opentelemetry-instrumentation-logger', '~> 0.5.0' # we need this to get logs
+
+gem 'faraday', '~> 2.15'
+gem 'faraday-retry', '~> 2.4'

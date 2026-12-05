@@ -5,6 +5,8 @@ require 'rails_helper'
 RSpec.describe 'usersLogin Mutation' do
   include GraphqlHelpers
 
+  subject(:mutate!) { post_graphql mutation, variables: variables }
+
   let(:mutation) do
     <<~QUERY
       mutation($input: UsersLoginInput!) {
@@ -29,8 +31,6 @@ RSpec.describe 'usersLogin Mutation' do
   let(:user) { create(:user, :with_namespace, password: password) }
   let(:variables) { { input: input } }
 
-  before { post_graphql mutation, variables: variables }
-
   context 'when input is valid' do
     context 'when using totp mfa authentication' do
       let(:user) { create(:user, :with_namespace, password: password, totp_secret: totp_secret) }
@@ -49,6 +49,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'creates the user session' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session, :id)).to be_present
         expect(graphql_data_at(:users_login, :user_session, :token)).to be_present
 
@@ -80,6 +82,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'creates the user session' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session, :id)).to be_present
         expect(graphql_data_at(:users_login, :user_session, :token)).to be_present
 
@@ -111,6 +115,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'creates the user session' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session, :id)).to be_present
         expect(graphql_data_at(:users_login, :user_session, :token)).to be_present
 
@@ -150,6 +156,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'returns same errors for username and password' do
+        mutate!
+
         wrong_password_error = graphql_data_at(:users_login, :errors, :message)
         post_graphql mutation, variables: { input: wrong_username_input }
         wrong_username_error = graphql_data_at(:users_login, :errors, :message)
@@ -168,6 +176,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'returns errors' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session)).not_to be_present
 
         expect(graphql_errors).to include(
@@ -185,6 +195,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'returns errors' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session)).not_to be_present
 
         expect(graphql_data_at(:users_login, :errors, :error_code)).to include('INVALID_LOGIN_DATA')
@@ -200,6 +212,8 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'returns errors' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session)).not_to be_present
 
         expect(graphql_data_at(:users_login, :errors, :error_code)).to include('INVALID_LOGIN_DATA')
@@ -215,9 +229,68 @@ RSpec.describe 'usersLogin Mutation' do
       end
 
       it 'returns errors' do
+        mutate!
+
         expect(graphql_data_at(:users_login, :user_session)).not_to be_present
 
         expect(graphql_data_at(:users_login, :errors, :error_code)).to include('INVALID_LOGIN_DATA')
+      end
+    end
+  end
+
+  context 'when a captcha provider is enabled' do
+    let(:captcha_provider) do
+      { enabled: true, cloudflare_turnstile: { sitekey: 'sitekey', secret_key: 'secret' } }
+    end
+    let(:captcha) { { cloudflareTurnstileResponse: 'turnstile-token' } }
+    let(:input) { { email: user.email, password: password } }
+
+    before do
+      stub_application_settings(captcha_provider: captcha_provider)
+    end
+
+    context 'when no captcha is given' do
+      it 'returns captcha_required and creates no session' do
+        expect { mutate! }.not_to change { UserSession.count }
+
+        expect(graphql_data_at(:users_login, :user_session)).to be_nil
+        expect(graphql_data_at(:users_login, :errors, :error_code)).to include('CAPTCHA_REQUIRED')
+      end
+    end
+
+    context 'when the captcha is invalid' do
+      let(:input) { { email: user.email, password: password, captcha: captcha } }
+
+      before do
+        allow(ValidateCaptchaService).to receive(:new).and_return(
+          instance_double(ValidateCaptchaService,
+                          execute: ServiceResponse.error(error_code: :captcha_failed,
+                                                         details: ['invalid-input-response']))
+        )
+      end
+
+      it 'returns captcha_failed and creates no session' do
+        expect { mutate! }.not_to change { UserSession.count }
+
+        expect(graphql_data_at(:users_login, :user_session)).to be_nil
+        expect(graphql_data_at(:users_login, :errors, :error_code)).to include('CAPTCHA_FAILED')
+      end
+    end
+
+    context 'when the captcha is valid' do
+      let(:input) { { email: user.email, password: password, captcha: captcha } }
+
+      before do
+        allow(ValidateCaptchaService).to receive(:new).and_return(
+          instance_double(ValidateCaptchaService, execute: ServiceResponse.success(payload: :captcha_passed))
+        )
+      end
+
+      it 'creates the user session' do
+        mutate!
+
+        expect(graphql_data_at(:users_login, :user_session, :id)).to be_present
+        expect(graphql_data_at(:users_login, :user_session, :token)).to be_present
       end
     end
   end

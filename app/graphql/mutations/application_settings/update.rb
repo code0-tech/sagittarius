@@ -13,6 +13,9 @@ module Mutations
       argument :admin_status_visible, Boolean,
                required: false,
                description: 'Set if admin status can be queried by non-administrators.'
+      argument :captcha_provider, Types::Input::CaptchaProviderInputType,
+               required: false,
+               description: 'Set the captcha provider configuration'
       argument :identity_providers, [Types::Input::IdentityProviderInputType],
                required: false,
                description: 'Set the list of configured identity providers.'

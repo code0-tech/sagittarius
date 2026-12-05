@@ -13,6 +13,7 @@ RSpec.describe SagittariusSchema.types['ApplicationSettings'] do
       privacyUrl
       legalNoticeUrl
       runtimeMaxHeartbeatIntervalMinutes
+      captchaProvider
     ]
   end
 

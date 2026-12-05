@@ -36,6 +36,10 @@ module Types
     end
     # rubocop:enable GraphQL/ExtractType
 
+    field :captcha_provider, Types::CaptchaProviderBasicType,
+          null: false,
+          description: 'Configured captcha provider'
+
     expose_abilities %i[
       create_organization
       create_runtime
@@ -90,6 +94,10 @@ module Types
       return nil if provider.nil?
 
       provider.authorization_url
+    end
+
+    def captcha_provider
+      ApplicationSetting.current[:captcha_provider]
     end
   end
 end
