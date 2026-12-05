@@ -12,6 +12,9 @@ module Users
     end
 
     def execute
+      captcha_response = ValidateCaptchaService.new(args.delete(:captcha)).execute
+      return captcha_response unless captcha_response.success?
+
       mfa = args.delete(:mfa)
       user = User.authenticate_by(args)
       if user.nil?

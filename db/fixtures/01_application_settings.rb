@@ -39,3 +39,8 @@ ApplicationSetting.seed_once :setting do |s|
   s.setting = :runtime_max_heartbeat_interval_minutes
   s.value = 10
 end
+
+ApplicationSetting.seed_once :setting do |s|
+  s.setting = :captcha_provider
+  s.value = { enabled: false }
+end

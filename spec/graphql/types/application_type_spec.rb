@@ -12,6 +12,7 @@ RSpec.describe SagittariusSchema.types['Application'] do
       legalNoticeUrl
       identityProviders
       identityProviderLoginUrl
+      captchaProvider
       runtimeUsage
       aiUsage
       user_abilities

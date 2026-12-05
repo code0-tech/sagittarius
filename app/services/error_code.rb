@@ -31,6 +31,8 @@ class ErrorCode
       registration_disabled: { description: 'Self-registration is disabled' },
       mfa_failed: { description: 'Invalid MFA data provided' },
       mfa_required: { description: 'MFA is required' },
+      captcha_failed: { description: 'Invalid captcha response provided' },
+      captcha_required: { description: 'Captcha response is required' },
       invalid_login_data: { description: 'Invalid login data provided' },
       user_blocked: { description: 'The user is blocked from accessing the application' },
       totp_secret_already_set: { description: 'This user already has TOTP set up' },

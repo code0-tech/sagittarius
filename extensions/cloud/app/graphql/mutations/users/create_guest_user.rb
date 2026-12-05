@@ -12,6 +12,8 @@ module Mutations
 
       argument :email, String, required: true, description: 'Email for the guest user.'
 
+      argument :captcha, Types::Input::CaptchaInput, required: false, description: 'The captcha challenge response'
+
       def resolve(**params)
         response = ::Users::CreateGuestUserService.new(current_authentication, **params).execute
 

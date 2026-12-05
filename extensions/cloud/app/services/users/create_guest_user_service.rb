@@ -4,11 +4,12 @@ module Users
   class CreateGuestUserService
     include Sagittarius::Database::Transactional
 
-    attr_reader :current_authentication, :email
+    attr_reader :current_authentication, :email, :captcha
 
-    def initialize(current_authentication, email:)
+    def initialize(current_authentication, email:, captcha: nil)
       @current_authentication = current_authentication
       @email = email
+      @captcha = captcha
     end
 
     def execute
@@ -19,6 +20,9 @@ module Users
       unless ApplicationSetting.current[:user_registration_enabled]
         return ServiceResponse.error(message: 'User registration is disabled', error_code: :registration_disabled)
       end
+
+      captcha_response = ValidateCaptchaService.new(captcha).execute
+      return captcha_response unless captcha_response.success?
 
       username = generate_username
 

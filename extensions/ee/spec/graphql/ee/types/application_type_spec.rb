@@ -14,6 +14,7 @@ RSpec.describe Types::ApplicationType do
       currentLicense
       identityProviders
       identityProviderLoginUrl
+      captchaProvider
       runtimeUsage
       aiUsage
       user_abilities

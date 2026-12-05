@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ApplicationSettingsCaptchaProvider",
+  "type": "object",
+  "required": [
+    "enabled"
+  ],
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "cloudflare_turnstile": {
+      "type": "object",
+      "required": [
+        "sitekey",
+        "secret_key"
+      ],
+      "properties": {
+        "sitekey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secret_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "properties": {
+      "enabled": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "oneOf": [
+      {
+        "required": [
+          "cloudflare_turnstile"
+        ]
+      }
+    ]
+  },
+  "unevaluatedProperties": false
+}

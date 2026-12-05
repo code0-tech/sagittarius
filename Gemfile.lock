@@ -122,6 +122,14 @@ GEM
     factory_bot_rails (6.5.1)
       factory_bot (~> 6.5)
       railties (>= 6.1.0)
+    faraday (2.15.1)
+      faraday-net_http (>= 2.0, < 3.6)
+      json
+      logger
+    faraday-net_http (3.5.0)
+      net-http (~> 0.5)
+    faraday-retry (2.4.0)
+      faraday (~> 2.0)
     ffi (1.17.1)
     fiber-storage (0.1.2)
     fugit (1.12.3)
@@ -199,6 +207,9 @@ GEM
     msgpack (1.8.7)
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
+    net-http (0.10.0)
+      net-protocol (>= 0.3.0)
+      uri (>= 0.11.1)
     net-imap (0.6.8)
       date
       net-protocol
@@ -641,6 +652,8 @@ DEPENDENCIES
   debug
   declarative_policy (~> 2.0)
   factory_bot_rails (~> 6.2)
+  faraday (~> 2.15)
+  faraday-retry (~> 2.4)
   good_job (~> 4.0)
   graphql (~> 2.1)
   grpc (~> 1.67)

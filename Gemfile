@@ -102,3 +102,6 @@ gem 'opentelemetry-exporter-otlp-logs', '~> 0.7.0' # we need this to get logs
 gem 'opentelemetry-exporter-otlp-metrics', '~> 0.15.0' # we need this to get metrics
 gem 'opentelemetry-instrumentation-all', '~> 0.102.0' # we need this for logs and traces
 gem 'opentelemetry-instrumentation-logger', '~> 0.5.0' # we need this to get logs
+
+gem 'faraday', '~> 2.15'
+gem 'faraday-retry', '~> 2.4'
