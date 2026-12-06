@@ -9,8 +9,6 @@ RSpec.describe 'project storageObjects Query' do
     <<~QUERY
       query($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $storageObjectId: StorageObjectID!) {
         namespace(id: $namespaceId) {
-          storageQuotaBytes
-          storageUsedBytes
           project(id: $projectId) {
             storageObjects {
               nodes {
@@ -43,10 +41,9 @@ RSpec.describe 'project storageObjects Query' do
 
   before { post_graphql query, variables: variables, current_user: current_user }
 
-  it 'lists only the files of the project and exposes the namespace quota' do
+  it 'lists only the files of the project' do
     expect(graphql_data_at(:namespace, :project, :storage_objects, :nodes, :id)).to eq([own_file.to_global_id.to_s])
     expect(graphql_data_at(:namespace, :project, :storage_object, :id)).to eq(own_file.to_global_id.to_s)
-    expect(graphql_data_at(:namespace, :storage_used_bytes)).to eq(own_file.byte_size + other_file.byte_size)
   end
 
   context 'when requesting a file of another project' do

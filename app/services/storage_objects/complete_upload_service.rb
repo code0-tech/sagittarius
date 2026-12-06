@@ -20,26 +20,33 @@ module StorageObjects
         storage_object.with_lock do
           next not_found_response unless storage_object.status_pending?
 
-          namespace = storage_object.project.namespace
           size = io.size
-          if size > namespace.effective_max_file_size_bytes
+          if size > max_file_size_bytes
             next ServiceResponse.error(message: 'File exceeds the maximum allowed size',
                                        error_code: :file_too_large)
           end
 
-          # Known race: the quota is checked per object and not namespace-wide locked, so concurrent
-          # uploads can overshoot it by at most their own sizes. Acceptable, as the quota is a soft limit
-          # and uploads are bounded by the per-file maximum.
-          if size > namespace.storage_available_bytes
-            next ServiceResponse.error(message: 'Namespace storage quota exceeded', error_code: :quota_exceeded)
-          end
+          quota_error = enforce_storage_quota(size)
+          next quota_error if quota_error
 
           commit(size, t)
         end
       end
     end
 
+    protected
+
+    # The core edition imposes no namespace storage quota; the cloud extension enforces the
+    # per-license quota (see CLOUD::StorageObjects::CompleteUploadService).
+    def enforce_storage_quota(_size)
+      nil
+    end
+
     private
+
+    def max_file_size_bytes
+      ApplicationSetting.current[:storage_max_file_size_bytes]
+    end
 
     def commit(size, transaction)
       storage_object.assign_attributes(status: :committed, byte_size: size, checksum: compute_checksum)
@@ -91,3 +98,5 @@ module StorageObjects
     end
   end
 end
+
+StorageObjects::CompleteUploadService.prepend_extensions

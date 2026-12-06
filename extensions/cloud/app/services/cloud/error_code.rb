@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+module CLOUD
+  module ErrorCode
+    extend ActiveSupport::Concern
+
+    class_methods do
+      include Sagittarius::Override
+
+      override :error_codes
+      def error_codes
+        super.merge(
+          {
+            quota_exceeded: { description: 'The namespace storage quota would be exceeded' },
+          }
+        )
+      end
+    end
+  end
+end

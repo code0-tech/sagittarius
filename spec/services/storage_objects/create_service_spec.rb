@@ -60,17 +60,10 @@ RSpec.describe StorageObjects::CreateService do
   end
 
   context 'when the file exceeds the per-file size limit' do
-    before { namespace.update!(max_file_size_bytes: 1) }
+    before { stub_application_settings(storage_max_file_size_bytes: 1) }
 
     it { is_expected.to be_error }
     it { expect(service_response.payload[:error_code]).to eq(:file_too_large) }
-  end
-
-  context 'when the namespace quota is exhausted' do
-    before { namespace.update!(storage_quota_bytes: 1) }
-
-    it { is_expected.to be_error }
-    it { expect(service_response.payload[:error_code]).to eq(:quota_exceeded) }
   end
 
   context 'when the upload is valid' do
@@ -88,14 +81,10 @@ RSpec.describe StorageObjects::CreateService do
       expect(storage_object.expires_at).to be_nil
     end
 
-    it 'counts against the namespace quota once committed' do
-      expect { service_response }.to change { namespace.reload.storage_used_bytes }.from(0)
-    end
-
-    it 'counts the files of all projects of the namespace' do
-      create(:storage_object, :committed, project: create(:namespace_project, namespace: namespace), byte_size: 7)
-
-      expect(namespace.storage_used_bytes).to eq(7)
+    it 'counts the committed bytes once stored' do
+      expect { service_response }.to change {
+        project.storage_objects.status_committed.sum(:byte_size)
+      }.from(0)
     end
 
     it do

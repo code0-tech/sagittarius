@@ -635,9 +635,7 @@ CREATE TABLE namespaces (
     parent_type character varying NOT NULL,
     parent_id bigint NOT NULL,
     created_at timestamp with time zone NOT NULL,
-    updated_at timestamp with time zone NOT NULL,
-    storage_quota_bytes bigint,
-    max_file_size_bytes bigint
+    updated_at timestamp with time zone NOT NULL
 );
 
 CREATE SEQUENCE namespaces_id_seq
@@ -1242,17 +1240,16 @@ CREATE TABLE storage_objects (
     id bigint NOT NULL,
     project_id bigint NOT NULL,
     created_by_id bigint,
-    file_name text NOT NULL,
-    content_type text NOT NULL,
+    file_name character varying(255) NOT NULL,
+    content_type character varying(255) NOT NULL,
     byte_size bigint DEFAULT 0 NOT NULL,
-    checksum text,
-    execution_identifier text,
+    checksum character varying(71),
+    execution_identifier character varying(200),
     status integer DEFAULT 0 NOT NULL,
     origin integer DEFAULT 0 NOT NULL,
     expires_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
-    updated_at timestamp with time zone NOT NULL,
-    CONSTRAINT storage_objects_file_name_length CHECK ((char_length(file_name) <= 255))
+    updated_at timestamp with time zone NOT NULL
 );
 
 CREATE SEQUENCE storage_objects_id_seq
@@ -2294,7 +2291,7 @@ ALTER TABLE ONLY namespace_members
     ADD CONSTRAINT fk_rails_a0a760b9b4 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY storage_objects
-    ADD CONSTRAINT fk_rails_a662eb6e5e FOREIGN KEY (created_by_id) REFERENCES users(id);
+    ADD CONSTRAINT fk_rails_a662eb6e5e FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY sub_flows
     ADD CONSTRAINT fk_rails_a99aa3478f FOREIGN KEY (function_definition_id) REFERENCES function_definitions(id) ON DELETE RESTRICT;

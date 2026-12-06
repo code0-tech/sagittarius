@@ -39,3 +39,8 @@ ApplicationSetting.seed_once :setting do |s|
   s.setting = :runtime_max_heartbeat_interval_minutes
   s.value = 10
 end
+
+ApplicationSetting.seed_once :setting do |s|
+  s.setting = :storage_max_file_size_bytes
+  s.value = 100.megabytes
+end

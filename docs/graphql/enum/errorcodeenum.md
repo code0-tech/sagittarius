@@ -23,7 +23,7 @@ Represents the available error responses
 | `FAILED_TO_INVALIDATE_OLD_BACKUP_CODES` | The old backup codes could not be deleted |
 | `FAILED_TO_RESET_PASSWORD` | Failed to reset the user password |
 | `FAILED_TO_SAVE_VALID_BACKUP_CODE` | The new backup codes could not be saved |
-| `FILE_TOO_LARGE` | The file exceeds the maximum allowed size for the namespace |
+| `FILE_TOO_LARGE` | The file exceeds the maximum allowed size |
 | `FLOW_GENERATION_FAILED` | Flow generation failed |
 | `FLOW_NOT_FOUND` | The flow with the given identifier was not found |
 | `FLOW_TYPE_NOT_FOUND` | The flow type with the given identifier was not found |
@@ -36,7 +36,7 @@ Represents the available error responses
 | `INVALID_DATA_TYPE` | The data type is invalid because of active model errors |
 | `INVALID_DATA_TYPE_LINK` | The data type link is invalid because of active model errors |
 | `INVALID_EXECUTION_RESULT` | The execution result is invalid because of active model errors |
-| `INVALID_EXPIRES_AT` | The expiry timestamp is not a valid epoch milliseconds value |
+| `INVALID_EXPIRES_AT` | The expiry timestamp is not a valid ISO8601 timestamp |
 | `INVALID_EXTERNAL_IDENTITY` | This external identity is invalid |
 | `INVALID_FLOW` | The flow is invalid because of active model errors |
 | `INVALID_FLOW_SETTING` | The flow setting is invalid because of active model errors |

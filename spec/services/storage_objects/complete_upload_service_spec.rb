@@ -30,8 +30,10 @@ RSpec.describe StorageObjects::CompleteUploadService do
       expect(storage_object.blob.content_type).to eq('text/plain')
     end
 
-    it 'counts against the namespace quota' do
-      expect { service_response }.to change { namespace.reload.storage_used_bytes }.from(0).to(11)
+    it 'counts the committed bytes' do
+      expect { service_response }.to change {
+        project.storage_objects.status_committed.sum(:byte_size)
+      }.from(0).to(11)
     end
 
     it do
@@ -69,16 +71,9 @@ RSpec.describe StorageObjects::CompleteUploadService do
   end
 
   context 'when the file exceeds the per-file size limit' do
-    before { namespace.update!(max_file_size_bytes: 5) }
+    before { stub_application_settings(storage_max_file_size_bytes: 5) }
 
     it { expect(service_response.payload[:error_code]).to eq(:file_too_large) }
-    it { expect { service_response }.not_to(change { storage_object.reload.status }) }
-  end
-
-  context 'when the namespace quota is exhausted' do
-    before { namespace.update!(storage_quota_bytes: 5) }
-
-    it { expect(service_response.payload[:error_code]).to eq(:quota_exceeded) }
     it { expect { service_response }.not_to(change { storage_object.reload.status }) }
   end
 end

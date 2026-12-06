@@ -22,7 +22,6 @@ RSpec.describe SagittariusSchema.types['Namespace'] do
       storageQuotaBytes
       storageUsedBytes
       storageAvailableBytes
-      maxFileSizeBytes
     ]
   end
 
