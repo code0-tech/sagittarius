@@ -87,6 +87,7 @@ RSpec.describe Users::RegisterService do
       let(:password) { generate(:password) }
 
       it_behaves_like 'invalid user'
+
       it { expect(service_response.payload[:details].full_messages).to include('Username has already been taken') }
     end
 
@@ -96,6 +97,7 @@ RSpec.describe Users::RegisterService do
       let(:password) { generate(:password) }
 
       it_behaves_like 'invalid user'
+
       it { expect(service_response.payload[:details].full_messages).to include('Email has already been taken') }
     end
   end
@@ -107,6 +109,7 @@ RSpec.describe Users::RegisterService do
       let(:password) { generate(:password) }
 
       it_behaves_like 'invalid user'
+
       it { expect(service_response.payload[:details].full_messages).to include("Username can't be blank") }
     end
 
@@ -116,6 +119,7 @@ RSpec.describe Users::RegisterService do
       let(:password) { generate(:password) }
 
       it_behaves_like 'invalid user'
+
       it { expect(service_response.payload[:details].full_messages).to include("Email can't be blank") }
     end
 
@@ -125,6 +129,7 @@ RSpec.describe Users::RegisterService do
       let(:password) { nil }
 
       it_behaves_like 'invalid user'
+
       it { expect(service_response.payload[:details].full_messages).to include("Password can't be blank") }
     end
   end
