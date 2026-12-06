@@ -17,8 +17,8 @@ A project-owned stored file (the FILE data type)
 | `fileName` | [`String!`](../scalar/string.md) | Original file name |
 | `id` | [`StorageObjectID!`](../scalar/storageobjectid.md) | Global ID of this StorageObject |
 | `namespace` | [`Namespace!`](../object/namespace.md) | The namespace that owns the file |
-| `origin` | [`String!`](../scalar/string.md) | How the file was created (user_upload, execution_output) |
+| `origin` | [`StorageObjectOrigin!`](../enum/storageobjectorigin.md) | How the file was created |
 | `project` | [`NamespaceProject!`](../object/namespaceproject.md) | The project that owns the file |
-| `status` | [`String!`](../scalar/string.md) | pending or committed |
+| `status` | [`StorageObjectStatus!`](../enum/storageobjectstatus.md) | Lifecycle status of the file |
 | `updatedAt` | [`Time!`](../scalar/time.md) | Time when this StorageObject was last updated |
 | `userAbilities` | [`StorageObjectUserAbilities!`](../object/storageobjectuserabilities.md) | Abilities for the current user on this StorageObject |

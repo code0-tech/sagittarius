@@ -20,9 +20,8 @@ module StorageObjects
     end
 
     def execute
-      return ServiceResponse.error(message: 'Project not found', error_code: :project_not_found) if project.nil?
-
-      # Without read access the project must look exactly like a non-existent one.
+      # Without read access the project must look exactly like a non-existent one. A nil project also
+      # falls through here, as an ability check on a nil subject is always denied.
       unless Ability.allowed?(current_authentication, :read_storage_object, project)
         return ServiceResponse.error(message: 'Project not found', error_code: :project_not_found)
       end

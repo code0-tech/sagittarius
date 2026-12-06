@@ -15,11 +15,8 @@ module StorageObjects
     end
 
     def execute
-      if storage_object.nil?
-        return ServiceResponse.error(message: 'Storage object not found', error_code: :storage_object_not_found)
-      end
-
-      # Without read access the file must look exactly like a non-existent one.
+      # Without read access the file must look exactly like a non-existent one. A nil storage object also
+      # falls through here, as an ability check on a nil subject is always denied.
       unless Ability.allowed?(current_authentication, :read_storage_object, storage_object)
         return ServiceResponse.error(message: 'Storage object not found', error_code: :storage_object_not_found)
       end

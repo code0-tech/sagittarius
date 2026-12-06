@@ -12,9 +12,9 @@ module Types
     field :expires_at, Types::TimeType, null: true, description: 'When the file is scheduled to expire, if ever'
     field :file_name, String, null: false, description: 'Original file name'
     field :namespace, Types::NamespaceType, null: false, description: 'The namespace that owns the file'
-    field :origin, String, null: false, description: 'How the file was created (user_upload, execution_output)'
+    field :origin, Types::StorageObjectOriginEnum, null: false, description: 'How the file was created'
     field :project, Types::NamespaceProjectType, null: false, description: 'The project that owns the file'
-    field :status, String, null: false, description: 'pending or committed'
+    field :status, Types::StorageObjectStatusEnum, null: false, description: 'Lifecycle status of the file'
 
     field :download_url, String, null: true,
                                  description: 'Short-lived signed absolute URL to fetch the file bytes'

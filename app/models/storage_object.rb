@@ -3,10 +3,14 @@
 # A project-owned blob reference, scoped exactly like a flow. The runtime's `FILE` value carries this
 # object's database id as its handle instead of the file bytes themselves; the bytes live in
 # ActiveStorage (local disk / S3 / ...) and are fetched lazily and authorized against the owning project.
-# The project's namespace is the quota anchor. See FILE_STORAGE_CONCEPT.md.
+# The project's namespace is the quota anchor.
 class StorageObject < ApplicationRecord
   # pending objects whose upload never finalized are reaped after this long.
   PENDING_TTL = 24.hours
+
+  # TTLs of the signed tokens authorizing a single byte transfer (see StorageObjects::SignedUrl).
+  UPLOAD_TOKEN_TTL = 15.minutes
+  DOWNLOAD_TOKEN_TTL = 5.minutes
 
   belongs_to :project, class_name: 'NamespaceProject', inverse_of: :storage_objects
   belongs_to :created_by, class_name: 'User', optional: true, inverse_of: :storage_objects
@@ -19,12 +23,24 @@ class StorageObject < ApplicationRecord
   enum :origin, { user_upload: 0, execution_output: 1 }, default: :user_upload, prefix: :origin
 
   validates :file_name, presence: true, length: { maximum: 255 }
-  validates :content_type, presence: true
+  validates :content_type, presence: true, length: { maximum: 255 }
   validates :byte_size, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   # Files live forever unless the uploader explicitly set `expires_at`.
   scope :expired, -> { where.not(expires_at: nil).where(expires_at: ..Time.current) }
   scope :stale_pending, -> { status_pending.where(created_at: ..PENDING_TTL.ago) }
+
+  # Signed capabilities for a single byte transfer, bound to exactly one object and purpose. The
+  # embedded status both scopes the token to the right phase and invalidates it on transition: an
+  # upload token stops verifying the moment the upload is completed (status leaves :pending), and a
+  # download token only verifies while the object is committed.
+  generates_token_for :upload, expires_in: UPLOAD_TOKEN_TTL do
+    status
+  end
+
+  generates_token_for :download, expires_in: DOWNLOAD_TOKEN_TTL do
+    status
+  end
 
   delegate :namespace, to: :project
 

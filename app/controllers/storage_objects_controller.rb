@@ -15,7 +15,7 @@ class StorageObjectsController < ApplicationController
   #   attachment            the file
   #   project_id            GlobalID or plain integer id of the target project
   #   execution_identifier  optional, set for files produced by a flow execution
-  #   expires_at            optional, epoch milliseconds; without it the file lives forever
+  #   expires_at            optional, ISO8601 timestamp; without it the file lives forever
   # Authorization + persistence happen in the service. Users authenticate with `Session <token>`;
   # runtimes/actions upload with a signed URL via `upload_signed` instead.
   def upload
@@ -29,7 +29,7 @@ class StorageObjectsController < ApplicationController
 
     expires_at = parse_expires_at(upload_params[:expires_at])
     if expires_at == :invalid
-      return render_error('expires_at must be epoch milliseconds', 'invalid_expires_at', :bad_request)
+      return render_error('expires_at must be an ISO8601 timestamp', 'invalid_expires_at', :bad_request)
     end
 
     res = StorageObjects::CreateService.new(
@@ -85,7 +85,7 @@ class StorageObjectsController < ApplicationController
       content_type: storage_object.content_type,
       byte_size: storage_object.byte_size,
       checksum: storage_object.checksum,
-      expires_at: storage_object.expires_at && (storage_object.expires_at.to_r * 1000).to_i,
+      expires_at: storage_object.expires_at&.iso8601,
     }
   end
 
@@ -93,14 +93,12 @@ class StorageObjectsController < ApplicationController
     render status: status, json: { message: message, error_code: error_code }
   end
 
-  # Accepts epoch milliseconds (as an integer or digit string); returns nil when absent and
-  # :invalid when malformed.
+  # Accepts an ISO8601 timestamp; returns nil when absent and :invalid when malformed.
   def parse_expires_at(value)
     return nil if value.blank?
-    return :invalid unless value.to_s.match?(/\A\d+\z/)
 
-    Time.zone.at(Rational(value.to_i, 1000))
-  rescue RangeError, ArgumentError
+    Time.zone.iso8601(value.to_s)
+  rescue ArgumentError, TypeError
     :invalid
   end
 
@@ -109,8 +107,7 @@ class StorageObjectsController < ApplicationController
     return nil if project_id.blank?
     return NamespaceProject.find_by(id: project_id.to_i) if project_id.to_s.match?(/\A\d+\z/)
 
-    object = SagittariusSchema.object_from_id(project_id.to_s)
-    object.is_a?(NamespaceProject) ? object : nil
+    GlobalID.find(project_id.to_s, only: NamespaceProject)
   rescue StandardError
     nil
   end

@@ -73,18 +73,18 @@ RSpec.describe 'StorageObjects' do
     end
 
     describe 'expires_at' do
-      it 'parses epoch milliseconds' do
-        expires_ms = (1.hour.from_now.to_f * 1000).to_i
+      it 'parses an ISO8601 timestamp' do
+        expires_at = 1.hour.from_now.change(usec: 0)
 
-        post '/storage_objects/upload', params: { attachment: file, project_id: project.id, expires_at: expires_ms },
-                                        headers: auth_header
+        post '/storage_objects/upload',
+             params: { attachment: file, project_id: project.id, expires_at: expires_at.iso8601 },
+             headers: auth_header
 
         expect(response).to have_http_status(:ok)
-        expect(StorageObject.find(response.parsed_body['id']).expires_at).to be_within(0.001)
-          .of(Time.zone.at(expires_ms.fdiv(1000)))
+        expect(StorageObject.find(response.parsed_body['id']).expires_at).to be_within(0.001).of(expires_at)
       end
 
-      it 'rejects values that are not epoch milliseconds' do
+      it 'rejects values that are not a valid ISO8601 timestamp' do
         post '/storage_objects/upload', params: { attachment: file, project_id: project.id, expires_at: 'tomorrow' },
                                         headers: auth_header
 
@@ -138,12 +138,12 @@ RSpec.describe 'StorageObjects' do
       expect(storage_object.blob.content_type).to eq('text/plain') # request Content-Type is ignored
     end
 
-    it 'returns the expiry as epoch milliseconds' do
+    it 'returns the expiry as an ISO8601 timestamp' do
       storage_object.update!(expires_at: 1.day.from_now.change(usec: 0))
 
       put_upload
 
-      expect(response.parsed_body['expires_at']).to eq(storage_object.expires_at.to_i * 1000)
+      expect(response.parsed_body['expires_at']).to eq(storage_object.expires_at.iso8601)
     end
 
     it 'is single-use' do
@@ -186,21 +186,12 @@ RSpec.describe 'StorageObjects' do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'rejects a body above the namespace file size limit' do
-      namespace.update!(max_file_size_bytes: 3)
+    it 'rejects a body above the per-file size limit' do
+      stub_application_settings(storage_max_file_size_bytes: 3)
       put_upload
 
       expect(response).to have_http_status(:content_too_large)
       expect(response.parsed_body['error_code']).to eq('file_too_large')
-      expect(storage_object.reload).to be_status_pending
-    end
-
-    it 'rejects a body that exceeds the namespace quota' do
-      namespace.update!(storage_quota_bytes: 3)
-      put_upload
-
-      expect(response).to have_http_status(:content_too_large)
-      expect(response.parsed_body['error_code']).to eq('quota_exceeded')
       expect(storage_object.reload).to be_status_pending
     end
 

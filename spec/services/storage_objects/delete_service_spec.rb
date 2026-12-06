@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe StorageObjects::DeleteService do
+  include ActiveJob::TestHelper
+
   subject(:service_response) { described_class.new(create_authentication(current_user), storage_object).execute }
 
   let(:current_user) { create(:user) }
@@ -45,8 +47,8 @@ RSpec.describe StorageObjects::DeleteService do
 
     it 'removes the record and purges the blob' do
       storage_object
-      expect { service_response }.to change { StorageObject.count }.by(-1)
-                                 .and change { ActiveStorage::Blob.count }.by(-1)
+      expect { perform_enqueued_jobs { service_response } }.to change { StorageObject.count }.by(-1)
+                                                           .and change { ActiveStorage::Blob.count }.by(-1)
     end
 
     it do

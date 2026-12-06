@@ -24,4 +24,14 @@ RSpec.describe StorageObjects::CleanupJob do
     expect(StorageObject.exists?(live.id)).to be(true)
     expect(StorageObject.exists?(permanent.id)).to be(true)
   end
+
+  it 'purges blobs orphaned by a cascading deletion' do
+    orphan = create(:storage_object, :committed)
+    blob_id = orphan.blob.id
+    # Mimics a namespace/project cascade: the row vanishes in the database without running the
+    # delete services, so the attachment and its blob are left behind.
+    StorageObject.where(id: orphan.id).delete_all
+
+    expect { described_class.new.perform }.to change { ActiveStorage::Blob.exists?(blob_id) }.from(true).to(false)
+  end
 end
