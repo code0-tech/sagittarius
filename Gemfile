@@ -92,7 +92,7 @@ gem 'image_processing', '>= 1.2'
 
 gem 'json_schemer', '~> 2.5'
 
-gem 'triangulum', '0.41.0'
+gem 'triangulum', '0.42.0'
 
 gem 'benchmark'
 
