@@ -30,12 +30,20 @@ module Namespaces
             ReassignProjectFlowDefinitionsJob.perform_later(namespace_project.id)
           end
 
+          slug_changed = namespace_project.slug_changed?
+
           unless namespace_project.save
             t.rollback_and_return! ServiceResponse.error(
               message: 'Failed to update namespace project',
               error_code: :invalid_namespace_project,
               details: namespace_project.errors
             )
+          end
+
+          if slug_changed
+            namespace_project.flows.validation_status_valid.find_each do |flow|
+              UpdateFlowForProjectJob.perform_later(flow.id)
+            end
           end
 
           AuditService.audit(
