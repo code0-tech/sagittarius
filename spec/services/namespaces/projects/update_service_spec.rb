@@ -93,6 +93,43 @@ RSpec.describe Namespaces::Projects::UpdateService do
       expect(ReassignProjectFlowDefinitionsJob).to have_received(:perform_later).with(namespace_project.id)
     end
 
+    context 'when changing the slug' do
+      let(:params) { { slug: 'new-project-slug' } }
+
+      let!(:valid_flow) do
+        create(:flow, project: namespace_project, validation_status: :valid)
+      end
+
+      let!(:invalid_flow) do
+        create(:flow, project: namespace_project, validation_status: :invalid)
+      end
+
+      before do
+        namespace_project.update!(primary_runtime: runtime)
+      end
+
+      it 're-pushes the project valid flows to the runtime' do
+        allow(UpdateFlowForProjectJob).to receive(:perform_later)
+
+        service_response
+
+        expect(UpdateFlowForProjectJob).to have_received(:perform_later).with(valid_flow.id)
+        expect(UpdateFlowForProjectJob).not_to have_received(:perform_later).with(invalid_flow.id)
+      end
+    end
+
+    context 'without changing the slug' do
+      let(:params) { { name: namespace_project_name } }
+
+      it 'does not re-push the project flows to the runtime' do
+        allow(UpdateFlowForProjectJob).to receive(:perform_later)
+
+        service_response
+
+        expect(UpdateFlowForProjectJob).not_to have_received(:perform_later)
+      end
+    end
+
     context 'without changing the primary runtime' do
       let(:params) { { name: namespace_project_name } }
 
