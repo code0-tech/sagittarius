@@ -24,15 +24,14 @@ module Namespaces
 
           result = Triangulum::Validation.new(flow_grpc, function_definitions_grpc, data_types_grpc).validate
 
+          # A manual execution may proceed as soon as the flow becomes valid.
+          extract_schema(flow_grpc, function_definitions_grpc, data_types_grpc) if result.valid?
           flow.update!(
             validation_status: result.valid? ? :valid : :invalid,
             validation_diagnostics: result.diagnostics
           )
 
-          if result.valid?
-            extract_schema(flow_grpc, function_definitions_grpc, data_types_grpc)
-            UpdateFlowForProjectJob.perform_later(flow.id)
-          end
+          UpdateFlowForProjectJob.perform_later(flow.id) if result.valid?
 
           result
         end

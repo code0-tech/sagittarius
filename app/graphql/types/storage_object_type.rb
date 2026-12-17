@@ -10,9 +10,13 @@ module Types
     field :checksum, String, null: true, description: 'Content checksum (sha256:...)'
     field :content_type, String, null: false, description: 'MIME type of the file'
     field :expires_at, Types::TimeType, null: true, description: 'When the file is scheduled to expire, if ever'
-    field :file_name, String, null: false, description: 'Original file name'
+    field :file_name, String, null: false, description: 'Name of the file within its folder'
+    field :folder, Types::StorageFolderType, null: true,
+                                             description: 'The folder containing the file, null in the project root'
     field :namespace, Types::NamespaceType, null: false, description: 'The namespace that owns the file'
     field :origin, Types::StorageObjectOriginEnum, null: false, description: 'How the file was created'
+    field :path, String, null: false,
+                         description: 'Absolute path of the file within the project, e.g. /a/report.pdf'
     field :project, Types::NamespaceProjectType, null: false, description: 'The project that owns the file'
     field :status, Types::StorageObjectStatusEnum, null: false, description: 'Lifecycle status of the file'
 
@@ -25,7 +29,7 @@ module Types
     timestamps
 
     def download_url
-      return nil unless object.status_committed? && object.blob.attached?
+      return nil unless object.status_committed? && !object.expired? && object.blob.attached?
 
       StorageObjects::SignedUrl.download_url(StorageObjects::SignedUrl.encode_download(object).token)
     end

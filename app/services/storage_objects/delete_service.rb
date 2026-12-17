@@ -29,9 +29,9 @@ module StorageObjects
         # enqueues the blob deletion for us.
         storage_object.destroy!
 
-        AuditService.audit(
+        StorageEntries::Audit.call(
           :storage_object_deleted,
-          author_id: current_authentication.user.id,
+          current_authentication,
           entity: storage_object,
           details: { file_name: file_name },
           target: project

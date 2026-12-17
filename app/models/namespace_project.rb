@@ -16,6 +16,7 @@ class NamespaceProject < ApplicationRecord
   # No `dependent:` on purpose: projects are removed with a SQL delete (the FK cascades the rows), so
   # blobs are purged explicitly by Namespaces::Projects::DeleteService.
   has_many :storage_objects, inverse_of: :project
+  has_many :storage_folders, inverse_of: :project
   has_many :runtime_usage_daily_aggregates, class_name: 'RuntimeUsageDailyAggregate', inverse_of: :project
   has_many :ai_usage_daily_aggregates, class_name: 'AiUsageDailyAggregate', inverse_of: :project
 

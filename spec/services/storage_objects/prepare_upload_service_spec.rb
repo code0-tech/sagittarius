@@ -44,8 +44,131 @@ RSpec.describe StorageObjects::PrepareUploadService do
   context 'when the file name is blank' do
     let(:file_name) { '' }
 
-    it { expect(service_response.payload[:error_code]).to eq(:invalid_storage_object) }
+    it { expect(service_response.payload[:error_code]).to eq(:invalid_storage_path) }
     it { expect { service_response }.not_to change { StorageObject.count } }
+  end
+
+  context 'when a file of that name already exists in the folder' do
+    subject(:service_response) do
+      described_class.new(authentication, project: project, file_name: file_name, content_type: content_type,
+                                          conflict_strategy: conflict_strategy).execute
+    end
+
+    let(:conflict_strategy) { :rename }
+
+    before { create(:storage_object, :committed, project: project, file_name: 'report.pdf') }
+
+    it 'keeps the name, which is settled when the upload commits' do
+      expect(service_response.payload).to have_attributes(file_name: 'report.pdf', conflict_strategy: 'rename')
+    end
+
+    context 'when the upload must not replace or rename' do
+      let(:conflict_strategy) { :fail }
+
+      it { expect(service_response.payload[:error_code]).to eq(:storage_name_taken) }
+      it { expect { service_response }.not_to change { StorageObject.count } }
+    end
+
+    context 'when the upload replaces it' do
+      let(:conflict_strategy) { :replace }
+
+      it { expect(service_response.payload).to have_attributes(file_name: 'report.pdf', conflict_strategy: 'replace') }
+    end
+  end
+
+  context 'when a folder of that name already exists in the folder' do
+    subject(:service_response) do
+      described_class.new(authentication, project: project, file_name: 'notes', content_type: content_type,
+                                          conflict_strategy: :replace).execute
+    end
+
+    before { create(:storage_folder, project: project, name: 'notes') }
+
+    it 'never replaces the folder' do
+      expect(service_response.payload[:error_code]).to eq(:storage_name_taken)
+    end
+  end
+
+  context 'when uploading into a folder path' do
+    subject(:service_response) do
+      described_class.new(authentication, project: project, file_name: 'scans/report.pdf', folder_path: '/inbox/2026',
+                                          content_type: content_type).execute
+    end
+
+    it { expect(service_response.payload.path).to eq('/inbox/2026/scans/report.pdf') }
+    it { expect { service_response }.to change { StorageFolder.count }.by(3) }
+
+    context 'when the folder path is invalid' do
+      subject(:service_response) do
+        described_class.new(authentication, project: project, file_name: 'report.pdf', folder_path: '/a/../b',
+                                            content_type: content_type).execute
+      end
+
+      it { expect(service_response.payload[:error_code]).to eq(:invalid_storage_path) }
+    end
+  end
+
+  context 'when the file name is a path' do
+    let(:file_name) { 'exports/2026/report.pdf' }
+
+    it { is_expected.to be_success }
+    it { expect { service_response }.to change { StorageFolder.count }.by(2) }
+
+    it 'stores the file in the innermost folder' do
+      expect(service_response.payload).to have_attributes(file_name: 'report.pdf', path: '/exports/2026/report.pdf')
+    end
+
+    context 'when some folders exist already' do
+      let!(:exports) { create(:storage_folder, project: project, name: 'exports') }
+
+      it { expect { service_response }.to change { StorageFolder.count }.by(1) }
+      it { expect(service_response.payload.folder.parent).to eq(exports) }
+    end
+
+    context 'when a file is in the way' do
+      before { create(:storage_object, :committed, project: project, file_name: 'exports') }
+
+      it { expect(service_response.payload[:error_code]).to eq(:invalid_storage_path) }
+      it { expect { service_response }.not_to change { StorageObject.count } }
+    end
+
+    %w[a/../b.pdf a//b.pdf a/./b.pdf a/ ../b.pdf].each do |invalid|
+      context "when the path is #{invalid}" do
+        let(:file_name) { invalid }
+
+        it { expect(service_response.payload[:error_code]).to eq(:invalid_storage_path) }
+        it { expect { service_response }.not_to change { StorageFolder.count } }
+      end
+    end
+  end
+
+  context 'when uploading into a folder' do
+    subject(:service_response) do
+      described_class.new(authentication, project: project, folder: folder, file_name: file_name,
+                                          content_type: content_type).execute
+    end
+
+    let(:folder) { create(:storage_folder, project: project, name: 'inbox') }
+
+    it { expect(service_response.payload.path).to eq('/inbox/report.pdf') }
+
+    context 'with a relative path' do
+      let(:file_name) { 'scans/report.pdf' }
+
+      it { expect(service_response.payload.path).to eq('/inbox/scans/report.pdf') }
+    end
+
+    context 'with an absolute path' do
+      let(:file_name) { '/scans/report.pdf' }
+
+      it { expect(service_response.payload.path).to eq('/scans/report.pdf') }
+    end
+
+    context 'when the folder belongs to another project' do
+      let(:folder) { create(:storage_folder) }
+
+      it { expect(service_response.payload[:error_code]).to eq(:storage_folder_not_found) }
+    end
   end
 
   context 'when the content type is blank' do

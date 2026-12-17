@@ -36,13 +36,13 @@ module StorageObjects
     # tampered with, expired or of the wrong purpose, or the object is gone or no longer pending.
     def decode_upload(token)
       object = decode(:upload, token)
-      object if object&.status_pending?
+      object if object&.status_pending? && !object.expired?
     end
 
     # Returns the COMMITTED StorageObject a download token points at, or nil (see decode_upload).
     def decode_download(token)
       object = decode(:download, token)
-      object if object&.status_committed?
+      object if object&.status_committed? && !object.expired?
     end
 
     def decode(purpose, token)

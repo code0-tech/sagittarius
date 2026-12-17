@@ -11,6 +11,17 @@ RSpec.describe Runtimes::CheckRuntimeCompatibilityService do
   let(:runtime) { create(:runtime) }
   let(:project) { create(:namespace_project, primary_runtime: primary_runtime) }
 
+  it 'accepts the primary runtime without reloading its own catalog' do
+    service = described_class.new(primary_runtime, project)
+    allow(service).to receive(:check_versions).and_call_original
+
+    result = service.execute
+
+    expect(result).to be_success
+    expect(result.payload).to eq(primary_runtime)
+    expect(service).not_to have_received(:check_versions)
+  end
+
   context 'when primary runtime is missing' do
     let(:project) { create(:namespace_project) }
 

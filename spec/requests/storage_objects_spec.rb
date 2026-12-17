@@ -30,7 +30,8 @@ RSpec.describe 'StorageObjects' do
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
-      expect(body.keys).to contain_exactly('id', 'file_name', 'content_type', 'byte_size', 'checksum', 'expires_at')
+      expect(body.keys).to contain_exactly('id', 'file_name', 'path', 'content_type', 'byte_size', 'checksum',
+                                           'expires_at')
       expect(body['file_name']).to eq('square_image.webp')
       expect(body['checksum']).to start_with('sha256:')
 
@@ -39,6 +40,62 @@ RSpec.describe 'StorageObjects' do
       expect(storage_object).to be_origin_user_upload
       expect(storage_object.project).to eq(project)
       expect(storage_object.expires_at).to be_nil
+    end
+
+    it 'stores the file in the given folder' do
+      folder = create(:storage_folder, project: project, name: 'inbox')
+
+      post '/storage_objects/upload', params: {
+        attachment: file, project_id: project.id, folder_id: SagittariusSchema.id_from_object(folder)
+      }, headers: auth_header
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['path']).to eq('/inbox/square_image.webp')
+    end
+
+    it 'keeps the relative directory structure inside the selected folder' do
+      folder = create(:storage_folder, project: project, name: 'inbox')
+      post '/storage_objects/upload', params: {
+        attachment: file, project_id: project.id, folder_id: folder.id, relative_path: 'images/raw/square_image.webp'
+      }, headers: auth_header
+
+      expect(response.parsed_body['path']).to eq('/inbox/images/raw/square_image.webp')
+    end
+
+    it 'rejects absolute paths, traversal, and paths with a different filename' do
+      ['/square_image.webp', '../square_image.webp', 'images/fake.jpg'].each do |path|
+        post '/storage_objects/upload', params: {
+          attachment: file, project_id: project.id, relative_path: path
+        }, headers: auth_header
+
+        expect(response.parsed_body['error_code']).to eq('invalid_storage_path')
+      end
+      expect(project.storage_folders).to be_empty
+    end
+
+    it 'rejects an expiry in the past' do
+      post '/storage_objects/upload', params: {
+        attachment: file, project_id: project.id, expires_at: 1.hour.ago.iso8601
+      }, headers: auth_header
+
+      expect(response.parsed_body['error_code']).to eq('expires_at_in_past')
+    end
+
+    it 'renames the file when the name is taken' do
+      2.times do
+        post '/storage_objects/upload', params: { attachment: file, project_id: project.id }, headers: auth_header
+      end
+
+      expect(response.parsed_body['file_name']).to eq('square_image (1).webp')
+    end
+
+    it 'answers not found for a folder of another project' do
+      post '/storage_objects/upload', params: {
+        attachment: file, project_id: project.id, folder_id: create(:storage_folder).id
+      }, headers: auth_header
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['error_code']).to eq('storage_folder_not_found')
     end
 
     it 'accepts a plain integer project id' do
@@ -127,7 +184,7 @@ RSpec.describe 'StorageObjects' do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to eq(
-        'id' => storage_object.id, 'file_name' => 'data.txt', 'content_type' => 'text/plain',
+        'id' => storage_object.id, 'file_name' => 'data.txt', 'path' => '/data.txt', 'content_type' => 'text/plain',
         'byte_size' => content.bytesize, 'checksum' => "sha256:#{Digest::SHA256.hexdigest(content)}",
         'expires_at' => nil
       )
@@ -212,6 +269,22 @@ RSpec.describe 'StorageObjects' do
       expect(response.body).to eq('hello world')
       expect(response.headers['Content-Disposition']).to include('attachment')
       expect(response.headers['Content-Type']).to start_with('text/plain')
+    end
+
+    it 'downloads under the current name after a rename' do
+      storage_object.update!(file_name: 'renamed.txt')
+      signature = StorageObjects::SignedUrl.encode_download(storage_object).token
+      get '/storage_objects/download', params: { signature: signature }
+      expect(response.headers['Content-Disposition']).to include('renamed.txt')
+    end
+
+    it 'rejects a still-valid signature once the file expires' do
+      storage_object.update!(expires_at: 1.minute.from_now)
+      signature = StorageObjects::SignedUrl.encode_download(storage_object).token
+      travel 2.minutes do
+        get '/storage_objects/download', params: { signature: signature }
+        expect(response).to have_http_status(:not_found)
+      end
     end
 
     it 'returns 404 for an invalid signature' do

@@ -17,6 +17,12 @@ module Runtimes
                                      error_code: :missing_primary_runtime)
       end
 
+      # The primary runtime already owns the exact definitions we would
+      # compare. Avoid looking up every function for every assigned project.
+      if primary_runtime == runtime
+        return ServiceResponse.success(message: 'Runtime is compatible', payload: runtime)
+      end
+
       {
         DataType => :identifier,
         RuntimeFlowType => :identifier,

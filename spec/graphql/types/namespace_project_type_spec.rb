@@ -18,6 +18,8 @@ RSpec.describe SagittariusSchema.types['NamespaceProject'] do
       flow
       storage_objects
       storage_object
+      storage_folders
+      storage_folder
       runtime_usage
       ai_usage
       user_abilities

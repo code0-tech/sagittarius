@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 class UpdateRuntimesForProjectJob < ApplicationJob
-  def perform(project_id)
-    project = NamespaceProject.find_by(id: project_id)
-    return if project.nil?
-
-    project.runtimes.each do |runtime|
+  # Already queued jobs can still contain a single project ID.
+  def perform(project_ids)
+    assignments = NamespaceProjectRuntimeAssignment.where(namespace_project_id: project_ids)
+    Runtime.where(id: assignments.select(:runtime_id)).find_each do |runtime|
       FlowHandler.update_runtime(runtime)
     end
   end

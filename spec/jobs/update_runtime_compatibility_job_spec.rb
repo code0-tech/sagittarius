@@ -31,6 +31,13 @@ RSpec.describe UpdateRuntimeCompatibilityJob do
     expect(assignment1.reload.compatible).to be true
     expect(assignment2.reload.compatible).to be false
 
-    expect(UpdateRuntimesForProjectJob).to have_received(:perform_later).with(assignment1.namespace_project.id)
+    expect(UpdateRuntimesForProjectJob).to have_received(:perform_later).once
+      .with(match_array([assignment1.namespace_project_id, assignment2.namespace_project_id]))
+  end
+
+  it 'skips empty batches' do
+    allow(UpdateRuntimesForProjectJob).to receive(:perform_later)
+    perform_enqueued_jobs { described_class.perform_later({ id: [] }) }
+    expect(UpdateRuntimesForProjectJob).not_to have_received(:perform_later)
   end
 end

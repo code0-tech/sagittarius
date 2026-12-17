@@ -10,6 +10,7 @@ config = { workspace = true }
 code0-flow = { workspace = true }
 jsonwebtoken = { workspace = true }
 log = { workspace = true }
+prost = { workspace = true }
 serde = { workspace = true }
 tokio = { workspace = true }
 tokio-stream = { workspace = true }

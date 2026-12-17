@@ -9,6 +9,8 @@ RSpec.describe Types::StorageObjectType do
       project
       namespace
       file_name
+      folder
+      path
       content_type
       byte_size
       checksum

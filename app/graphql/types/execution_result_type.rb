@@ -9,6 +9,7 @@ module Types
     field :error, Types::ExecutionErrorType,
           null: true,
           description: 'Error returned by the execution result'
+    field :execution_identifier, String, null: false, description: 'Runtime identifier for this execution'
     field :finished_at, Types::BigIntType,
           null: false,
           description: 'Unix epoch time in microseconds when this execution result finished'
@@ -21,6 +22,9 @@ module Types
     field :node_results, Types::ExecutionNodeResultType.connection_type,
           null: false,
           description: 'Node results produced by this execution result'
+    field :output_files, Types::StorageObjectType.connection_type,
+          null: false,
+          description: 'Committed files produced by this execution in the flow’s project'
     field :started_at, Types::BigIntType,
           null: false,
           description: 'Unix epoch time in microseconds when this execution result started'
@@ -30,6 +34,12 @@ module Types
 
     id_field ExecutionResult
     timestamps
+
+    def output_files
+      object.flow.project.storage_objects.status_committed
+            .where(origin: :execution_output, execution_identifier: object.execution_identifier)
+            .order(:id)
+    end
 
     def node_results
       object.node_results.order(:position)

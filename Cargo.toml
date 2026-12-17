@@ -16,6 +16,7 @@ log = "0.4.33"
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "signal", "sync"] }
 tokio-stream = "0.1.18"
+prost = "0.14"
 tonic = "0.14.6"
 tonic-health = "0.14.6"
-tucana = { version = "1.1.0", features = ["sagittarius_gateway", "sagittarius_rails"] }
+tucana = { version = "1.2.0", features = ["sagittarius_gateway", "sagittarius_rails"] }

@@ -34,6 +34,9 @@ module Types
     mount_mutation Mutations::Runtimes::Delete
     mount_mutation Mutations::Runtimes::RotateToken
     mount_mutation Mutations::Runtimes::Update
+    mount_mutation Mutations::StorageFolders::Create
+    mount_mutation Mutations::StorageFolders::Delete
+    mount_mutation Mutations::StorageFolders::Update
     mount_mutation Mutations::StorageObjects::Delete
     mount_mutation Mutations::StorageObjects::Update
     mount_mutation Mutations::Users::Identity::Link

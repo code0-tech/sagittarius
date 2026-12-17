@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :storage_object do
     project factory: %i[namespace_project]
-    file_name { 'file.txt' }
+    sequence(:file_name) { |n| "file-#{n}.txt" }
     content_type { 'text/plain' }
     byte_size { 11 }
     checksum { 'sha256:test' }

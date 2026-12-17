@@ -9,11 +9,14 @@ class StorageObjectsController < ApplicationController
     file_too_large: :content_too_large,
     quota_exceeded: :content_too_large,
     storage_object_not_found: :not_found,
+    storage_folder_not_found: :not_found,
   }.freeze
 
   # Terminated by the gateway and forwarded here (or called directly). Multipart contract:
   #   attachment            the file
   #   project_id            GlobalID or plain integer id of the target project
+  #   folder_id             optional, GlobalID or plain integer id of the target folder (default: root)
+  #   relative_path         optional, path within the target folder for a directory upload
   #   execution_identifier  optional, set for files produced by a flow execution
   #   expires_at            optional, ISO8601 timestamp; without it the file lives forever
   # Authorization + persistence happen in the service. Users authenticate with `Session <token>`;
@@ -32,10 +35,21 @@ class StorageObjectsController < ApplicationController
       return render_error('expires_at must be an ISO8601 timestamp', 'invalid_expires_at', :bad_request)
     end
 
+    project = resolve_project(upload_params[:project_id])
+    folder = nil
+    # Looked up only with access to the project, so the answer never reveals folders of foreign projects
+    # (the service answers project_not_found for those).
+    if upload_params[:folder_id].present? && Ability.allowed?(current_authentication, :read_storage_object, project)
+      folder = resolve_folder(project, upload_params[:folder_id])
+      return render_error('Storage folder not found', 'storage_folder_not_found', :not_found) if folder.nil?
+    end
+
     res = StorageObjects::CreateService.new(
       current_authentication,
-      project: resolve_project(upload_params[:project_id]),
+      project: project,
+      folder: folder,
       attachment: upload_params[:attachment],
+      relative_path: upload_params[:relative_path],
       expires_at: expires_at,
       execution_identifier: upload_params[:execution_identifier]
     ).execute
@@ -72,8 +86,10 @@ class StorageObjectsController < ApplicationController
     storage_object = StorageObjects::SignedUrl.decode_download(params[:signature])
     return head :not_found if storage_object.nil? || !storage_object.blob.attached?
 
-    # The blob carries the file name and content type given at upload time.
-    send_blob_stream storage_object.blob, disposition: 'attachment'
+    # A move or rename changes the entry, not the underlying blob.
+    blob = storage_object.blob.blob
+    blob.filename = storage_object.file_name
+    send_blob_stream blob, disposition: 'attachment'
   end
 
   private
@@ -82,6 +98,7 @@ class StorageObjectsController < ApplicationController
     {
       id: storage_object.id,
       file_name: storage_object.file_name,
+      path: storage_object.path,
       content_type: storage_object.content_type,
       byte_size: storage_object.byte_size,
       checksum: storage_object.checksum,
@@ -112,7 +129,17 @@ class StorageObjectsController < ApplicationController
     nil
   end
 
+  # The folder id is either a plain integer or a GlobalID; it must belong to the target project.
+  def resolve_folder(project, folder_id)
+    return project.storage_folders.find_by(id: folder_id) if folder_id.to_s.match?(/\A\d+\z/)
+
+    gid = GlobalID.parse(folder_id.to_s)
+    return unless gid&.app == GlobalID.app && gid.model_name == 'StorageFolder'
+
+    project.storage_folders.find_by(id: gid.model_id)
+  end
+
   def upload_params
-    params.permit(:attachment, :project_id, :execution_identifier, :expires_at)
+    params.permit(:attachment, :project_id, :folder_id, :relative_path, :execution_identifier, :expires_at)
   end
 end

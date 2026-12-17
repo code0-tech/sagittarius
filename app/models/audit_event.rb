@@ -53,6 +53,9 @@ class AuditEvent < ApplicationRecord
     storage_object_created: 47,
     storage_object_deleted: 48,
     storage_object_updated: 49,
+    storage_folder_created: 50,
+    storage_folder_updated: 51,
+    storage_folder_deleted: 52,
   }.with_indifferent_access
 
   # rubocop:disable-next Lint/StructNewOverride

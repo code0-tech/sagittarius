@@ -125,6 +125,13 @@ class ErrorCode
       invalid_storage_object: { description: 'The storage object is invalid because of active model errors' },
       storage_object_not_found: { description: 'The storage object with the given identifier was not found' },
       expires_at_in_past: { description: 'The expiry timestamp must lie in the future' },
+      invalid_storage_folder: { description: 'The storage folder is invalid because of active model errors' },
+      storage_folder_not_found: { description: 'The storage folder with the given identifier was not found' },
+      storage_name_taken: { description: 'A file or folder with this name already exists in the target folder' },
+      invalid_storage_path: { description: 'The path is not valid or runs through a file' },
+      storage_folder_cycle: { description: 'A folder cannot be moved into itself or one of its subfolders' },
+      storage_folder_not_empty: { description: 'The folder is not empty' },
+      invalid_cursor: { description: 'The pagination cursor is not valid' },
     }
   end
 end

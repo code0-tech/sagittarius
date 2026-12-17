@@ -14,6 +14,59 @@ RSpec.describe StorageObjects::CompleteUploadService do
   end
   let(:io) { StringIO.new('hello world') }
 
+  context 'when the name is taken by the time the upload commits' do
+    let!(:existing) { create(:storage_object, :committed, project: project, file_name: 'a.txt') }
+    let(:storage_object) do
+      create(:storage_object, project: project, created_by: user, file_name: 'a.txt', byte_size: 0,
+                              conflict_strategy: conflict_strategy)
+    end
+
+    context 'with rename' do
+      let(:conflict_strategy) { :rename }
+
+      it 'commits under the next free name' do
+        expect(service_response).to be_success
+        expect(storage_object.reload.file_name).to eq('a (1).txt')
+        expect(existing.reload).to be_persisted
+      end
+    end
+
+    context 'with replace' do
+      let(:conflict_strategy) { :replace }
+
+      it 'deletes the existing file and takes its name' do
+        expect(service_response).to be_success
+        expect(storage_object.reload.file_name).to eq('a.txt')
+        expect(StorageObject.exists?(existing.id)).to be(false)
+      end
+
+      it 'records the replaced file' do
+        service_response
+        expect(AuditEvent.last.details).to include('replaced_id' => existing.id)
+      end
+    end
+
+    context 'with fail' do
+      let(:conflict_strategy) { :fail }
+
+      it 'rejects the upload and keeps it pending' do
+        expect(service_response.payload[:error_code]).to eq(:storage_name_taken)
+        expect(storage_object.reload).to be_status_pending
+        expect(existing.reload).to be_persisted
+      end
+    end
+
+    context 'when a folder has the name' do
+      let(:conflict_strategy) { :replace }
+      let!(:existing) { create(:storage_folder, project: project, name: 'a.txt') }
+
+      it 'never replaces the folder' do
+        expect(service_response.payload[:error_code]).to eq(:storage_name_taken)
+        expect(existing.reload).to be_persisted
+      end
+    end
+  end
+
   context 'when the object is pending' do
     it { is_expected.to be_success }
 

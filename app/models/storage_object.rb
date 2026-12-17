@@ -5,6 +5,8 @@
 # ActiveStorage (local disk / S3 / ...) and are fetched lazily and authorized against the owning project.
 # The project's namespace is the quota anchor.
 class StorageObject < ApplicationRecord
+  include StorageEntryName
+
   # pending objects whose upload never finalized are reaped after this long.
   PENDING_TTL = 24.hours
 
@@ -14,6 +16,9 @@ class StorageObject < ApplicationRecord
 
   belongs_to :project, class_name: 'NamespaceProject', inverse_of: :storage_objects
   belongs_to :created_by, class_name: 'User', optional: true, inverse_of: :storage_objects
+  # nil = the project root. Moving a file only changes this reference; the id (the FILE handle) and the
+  # blob stay the same.
+  belongs_to :folder, class_name: 'StorageFolder', optional: true, inverse_of: :storage_objects
 
   has_one_attached :blob
 
@@ -21,8 +26,12 @@ class StorageObject < ApplicationRecord
   # which collides with ActiveRecord's transaction callback of the same name.
   enum :status, { pending: 0, committed: 1 }, default: :pending, prefix: :status
   enum :origin, { user_upload: 0, execution_output: 1 }, default: :user_upload, prefix: :origin
+  # What happens when the file name is taken by the time the upload commits (see
+  # StorageObjects::CompleteUploadService).
+  enum :conflict_strategy, { rename: 0, replace: 1, fail: 2 }, default: :rename, prefix: :on_conflict
 
-  validates :file_name, presence: true, length: { maximum: 255 }
+  storage_entry_name :file_name, folder: :folder_id
+  validate :folder_in_same_project
   validates :content_type, presence: true, length: { maximum: 255 }
   validates :byte_size, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
@@ -44,18 +53,33 @@ class StorageObject < ApplicationRecord
 
   delegate :namespace, to: :project
 
+  # Absolute path within the project, e.g. "/exports/2026/report.pdf".
+  def path
+    folder.nil? ? "/#{file_name}" : "#{folder.path}/#{file_name}"
+  end
+
   def expired?
     expires_at.present? && expires_at <= Time.current
   end
 
-  def to_grpc
+  # `path` can be handed in to avoid the folder lookups (see StorageFolder.path_map).
+  def to_grpc(path: self.path)
     Tucana::Shared::FileMetadata.new(
       id: id,
       file_name: file_name,
       content_type: content_type,
       byte_size: byte_size,
       checksum: checksum.to_s,
-      expires_at: expires_at && (expires_at.to_r * 1000).to_i
+      expires_at: expires_at && (expires_at.to_r * 1000).to_i,
+      path: path
     )
+  end
+
+  private
+
+  def folder_in_same_project
+    return if folder.nil? || folder.project_id == project_id
+
+    errors.add(:folder, :invalid)
   end
 end

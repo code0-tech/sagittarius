@@ -8,12 +8,17 @@ module StorageObjects
   class CreateService
     include Sagittarius::Database::Transactional
 
-    attr_reader :current_authentication, :project, :attachment, :expires_at, :execution_identifier
+    attr_reader :current_authentication, :project, :folder, :attachment, :relative_path, :expires_at,
+                :execution_identifier
 
-    def initialize(current_authentication, project:, attachment:, expires_at: nil, execution_identifier: nil)
+    def initialize(current_authentication, project:, attachment:, folder: nil, relative_path: nil,
+                   expires_at: nil,
+                   execution_identifier: nil)
       @current_authentication = current_authentication
       @project = project
+      @folder = folder
       @attachment = attachment
+      @relative_path = relative_path.presence
       @expires_at = expires_at
       @execution_identifier = execution_identifier.presence
     end
@@ -27,16 +32,22 @@ module StorageObjects
         return ServiceResponse.error(message: 'Attachment must be an uploaded file', error_code: :invalid_attachment)
       end
 
+      if relative_path && (relative_path.start_with?('/') || !StorageEntries::Path.parse(relative_path) ||
+                           relative_path.split('/', -1).last != attachment.original_filename)
+        return ServiceResponse.error(message: 'Invalid relative upload path', error_code: :invalid_storage_path)
+      end
+
       transactional do |t|
         prepared = PrepareUploadService.new(
           current_authentication,
           project: project,
-          file_name: attachment.original_filename,
+          folder: folder,
+          file_name: relative_path || attachment.original_filename,
           content_type: attachment.content_type,
           expires_at: expires_at,
           execution_identifier: execution_identifier
         ).execute
-        next prepared if prepared.error?
+        t.rollback_and_return!(prepared) if prepared.error?
 
         completed = CompleteUploadService.new(prepared.payload, io: attachment.tempfile).execute
         t.rollback_and_return!(completed) if completed.error?

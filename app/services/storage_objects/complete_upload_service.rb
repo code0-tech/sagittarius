@@ -51,10 +51,13 @@ module StorageObjects
     def commit(size, transaction)
       storage_object.assign_attributes(status: :committed, byte_size: size, checksum: compute_checksum)
 
-      unless storage_object.save
+      conflict = settle_name
+      transaction.rollback_and_return!(conflict) if conflict
+
+      unless save_committed
         transaction.rollback_and_return!(
-          ServiceResponse.error(message: 'Storage object is invalid',
-                                error_code: :invalid_storage_object, details: storage_object.errors)
+          StorageEntries::ErrorResponse.for(storage_object, error_code: :invalid_storage_object,
+                                                            message: 'Storage object is invalid')
         )
       end
 
@@ -65,6 +68,52 @@ module StorageObjects
       audit(size)
 
       ServiceResponse.success(message: 'Successfully stored', payload: storage_object)
+    end
+
+    # A pending upload does not own its name; settle it now according to the conflict strategy chosen when
+    # the upload was prepared. Returns an error response, or nil when the name is settled.
+    def settle_name
+      StorageEntryName.lock_name(project_id: storage_object.project_id, folder_id: storage_object.folder_id,
+                                 name: storage_object.file_name)
+      folder_taken = StorageFolder.exists?(project_id: storage_object.project_id,
+                                           parent_id: storage_object.folder_id, name: storage_object.file_name)
+      existing = StorageObject.status_committed.find_by(project_id: storage_object.project_id,
+                                                        folder_id: storage_object.folder_id,
+                                                        file_name: storage_object.file_name)
+      return nil unless folder_taken || existing
+
+      if storage_object.on_conflict_rename?
+        storage_object.file_name = available_name
+        return nil
+      end
+
+      # A folder is never replaced by a file.
+      return StorageEntries::ErrorResponse.name_taken if folder_taken || storage_object.on_conflict_fail?
+
+      # Replace: the existing file goes away (its blob is purged later), references to it stop resolving.
+      @replaced = existing
+      existing.destroy!
+      nil
+    end
+
+    # A concurrent commit of the same name passes the checks above and only fails on the unique index; a
+    # renaming upload then takes the next free name.
+    def save_committed
+      3.times do
+        return StorageObject.transaction(requires_new: true) { storage_object.save }
+      rescue ActiveRecord::RecordNotUnique
+        break unless storage_object.on_conflict_rename?
+
+        storage_object.file_name = available_name
+      end
+
+      storage_object.errors.add(:file_name, :taken)
+      false
+    end
+
+    def available_name
+      StorageEntries::Naming.available_name(project_id: storage_object.project_id,
+                                            folder_id: storage_object.folder_id, name: storage_object.file_name)
     end
 
     def not_found_response
@@ -80,7 +129,7 @@ module StorageObjects
         :storage_object_created,
         author_id: storage_object.created_by.id,
         entity: storage_object,
-        details: { file_name: storage_object.file_name, byte_size: size },
+        details: { file_name: storage_object.file_name, byte_size: size, replaced_id: @replaced&.id }.compact,
         target: storage_object.project
       )
     end

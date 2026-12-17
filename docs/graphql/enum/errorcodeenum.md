@@ -33,6 +33,7 @@ Represents the available error responses
 | `IDENTITY_VALIDATION_FAILED` | Failed to validate the external identity |
 | `INCONSISTENT_NAMESPACE` | Resources are from different namespaces |
 | `INVALID_ATTACHMENT` | The attachment is invalid because of active model errors |
+| `INVALID_CURSOR` | The pagination cursor is not valid |
 | `INVALID_DATA_TYPE` | The data type is invalid because of active model errors |
 | `INVALID_DATA_TYPE_LINK` | The data type link is invalid because of active model errors |
 | `INVALID_EXECUTION_RESULT` | The execution result is invalid because of active model errors |
@@ -67,7 +68,9 @@ Represents the available error responses
 | `INVALID_RUNTIME_PARAMETER_DEFINITION` | The runtime parameter definition is invalid |
 | `INVALID_RUNTIME_STATUS` | The runtime status is invalid because of active model errors |
 | `INVALID_SETTING` | Invalid setting provided |
+| `INVALID_STORAGE_FOLDER` | The storage folder is invalid because of active model errors |
 | `INVALID_STORAGE_OBJECT` | The storage object is invalid because of active model errors |
+| `INVALID_STORAGE_PATH` | The path is not valid or runs through a file |
 | `INVALID_TOTP_SECRET` | The TOTP secret is invalid or cannot be verified |
 | `INVALID_USER` | The user is invalid because of active model errors |
 | `INVALID_USER_CUSTOM_ATTRIBUTE` | The user custom attribute is invalid because of active model errors |
@@ -112,6 +115,10 @@ Represents the available error responses
 | `RUNTIME_NOT_FOUND` | The runtime with the given identifier was not found |
 | `RUNTIME_UNAVAILABLE` | The runtime is not currently connected to the gateway |
 | `SECONDARY_LEVEL_NOT_FOUND` |  **Deprecated:** Outdated concept |
+| `STORAGE_FOLDER_CYCLE` | A folder cannot be moved into itself or one of its subfolders |
+| `STORAGE_FOLDER_NOT_EMPTY` | The folder is not empty |
+| `STORAGE_FOLDER_NOT_FOUND` | The storage folder with the given identifier was not found |
+| `STORAGE_NAME_TAKEN` | A file or folder with this name already exists in the target folder |
 | `STORAGE_OBJECT_NOT_FOUND` | The storage object with the given identifier was not found |
 | `TERTIARY_LEVEL_EXCEEDS_PARAMETERS` |  **Deprecated:** Outdated concept |
 | `TOTP_SECRET_ALREADY_SET` | This user already has TOTP set up |

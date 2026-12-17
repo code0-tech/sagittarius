@@ -28,7 +28,7 @@ RSpec.describe FileHandler do
         expect(response.url).to start_with('http://localhost:8080/storage_objects/download?signature=')
         expect(response.url_expires_at).to be_within(5000).of((5.minutes.from_now.to_f * 1000).to_i)
         expect(response.file).to have_attributes(
-          id: storage_object.id, file_name: 'file.txt', content_type: 'text/plain',
+          id: storage_object.id, file_name: storage_object.file_name, content_type: 'text/plain',
           byte_size: storage_object.byte_size, checksum: 'sha256:test'
         )
 
@@ -55,6 +55,17 @@ RSpec.describe FileHandler do
         storage_object.update!(expires_at: 1.minute.ago)
 
         expect(call.error.message).to eq('Storage object not found')
+      end
+    end
+
+    it 'does not reuse the previous caller on a shared handler' do
+      create(:namespace_project_runtime_assignment, runtime: runtime, namespace_project: project)
+      handler = described_class.new
+      request = Tucana::Sagittarius::Rails::GetFileDownloadUrlRequest.new(id: storage_object.id, project_id: project.id)
+      [runtime, create(:runtime)].each_with_index do |caller, index|
+        Code0::ZeroTrack::Context.with_context(runtime: { id: caller.id }) do
+          expect(handler.get_file_download_url(request, nil).url.present?).to eq(index.zero?)
+        end
       end
     end
 
@@ -123,7 +134,15 @@ RSpec.describe FileHandler do
       end
 
       it 'reports an invalid file name' do
-        expect(call(file_name: '').error.message).to eq('Storage object is invalid')
+        expect(call(file_name: '').error.message).to eq('The path is not valid or runs through a file')
+      end
+
+      it 'creates the folders of a path in the file name' do
+        response = call(file_name: 'exports/2026/report.pdf')
+
+        storage_object = StorageObject.find(response.id)
+        expect(storage_object.file_name).to eq('report.pdf')
+        expect(storage_object.path).to eq('/exports/2026/report.pdf')
       end
 
       it 'reports an unknown project like a project without access' do

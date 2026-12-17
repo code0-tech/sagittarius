@@ -44,6 +44,7 @@ class User < ApplicationRecord
   has_many :namespaces, through: :namespace_memberships, inverse_of: :users
 
   has_many :storage_objects, foreign_key: :created_by_id, inverse_of: :created_by
+  has_many :storage_folders, foreign_key: :created_by_id, inverse_of: :created_by
 
   has_many :user_identities, inverse_of: :user
   has_many :user_custom_attributes, inverse_of: :user

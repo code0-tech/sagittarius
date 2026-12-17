@@ -631,7 +631,7 @@ GEM
       open3 (~> 0.2)
       tucana (>= 0.0.82)
     tsort (0.2.0)
-    tucana (1.1.0)
+    tucana (1.2.0)
       grpc (~> 1.64)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
@@ -693,7 +693,7 @@ DEPENDENCIES
   simplecov-cobertura (~> 4.0)
   test-prof (~> 1.0)
   triangulum (= 0.41.0)
-  tucana (= 1.1.0)
+  tucana (= 1.2.0)
   tzinfo-data
 
 RUBY VERSION

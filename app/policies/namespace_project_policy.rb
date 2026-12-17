@@ -21,9 +21,12 @@ class NamespaceProjectPolicy < BasePolicy
     enable :read_storage_object
   end
 
+  # Actions manage the project's files during executions: upload, organize in folders, move and delete.
   rule { assigned_runtime }.policy do
     enable :read_storage_object
     enable :create_storage_object
+    enable :update_storage_object
+    enable :delete_storage_object
   end
 
   rule { admin }.policy do

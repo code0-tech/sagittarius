@@ -1236,6 +1236,25 @@ CREATE TABLE schema_migrations (
     version character varying NOT NULL
 );
 
+CREATE TABLE storage_folders (
+    id bigint NOT NULL,
+    project_id bigint NOT NULL,
+    parent_id bigint,
+    created_by_id bigint,
+    name character varying(255) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL
+);
+
+CREATE SEQUENCE storage_folders_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER SEQUENCE storage_folders_id_seq OWNED BY storage_folders.id;
+
 CREATE TABLE storage_objects (
     id bigint NOT NULL,
     project_id bigint NOT NULL,
@@ -1249,7 +1268,9 @@ CREATE TABLE storage_objects (
     origin integer DEFAULT 0 NOT NULL,
     expires_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
-    updated_at timestamp with time zone NOT NULL
+    updated_at timestamp with time zone NOT NULL,
+    folder_id bigint,
+    conflict_strategy integer DEFAULT 0 NOT NULL
 );
 
 CREATE SEQUENCE storage_objects_id_seq
@@ -1556,6 +1577,8 @@ ALTER TABLE ONLY runtime_statuses ALTER COLUMN id SET DEFAULT nextval('runtime_s
 
 ALTER TABLE ONLY runtimes ALTER COLUMN id SET DEFAULT nextval('runtimes_id_seq'::regclass);
 
+ALTER TABLE ONLY storage_folders ALTER COLUMN id SET DEFAULT nextval('storage_folders_id_seq'::regclass);
+
 ALTER TABLE ONLY storage_objects ALTER COLUMN id SET DEFAULT nextval('storage_objects_id_seq'::regclass);
 
 ALTER TABLE ONLY sub_flow_parameters ALTER COLUMN id SET DEFAULT nextval('sub_flow_parameters_id_seq'::regclass);
@@ -1761,6 +1784,9 @@ ALTER TABLE ONLY runtimes
 
 ALTER TABLE ONLY schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+ALTER TABLE ONLY storage_folders
+    ADD CONSTRAINT storage_folders_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY storage_objects
     ADD CONSTRAINT storage_objects_pkey PRIMARY KEY (id);
@@ -2014,9 +2040,19 @@ CREATE INDEX index_runtimes_on_namespace_id ON runtimes USING btree (namespace_i
 
 CREATE UNIQUE INDEX index_runtimes_on_token ON runtimes USING btree (token);
 
+CREATE INDEX index_storage_folders_on_created_by_id ON storage_folders USING btree (created_by_id);
+
+CREATE INDEX index_storage_folders_on_parent_id ON storage_folders USING btree (parent_id);
+
+CREATE UNIQUE INDEX index_storage_folders_on_project_id_and_parent_id_and_name ON storage_folders USING btree (project_id, parent_id, name) NULLS NOT DISTINCT;
+
 CREATE INDEX index_storage_objects_on_created_by_id ON storage_objects USING btree (created_by_id);
 
 CREATE INDEX index_storage_objects_on_expires_at ON storage_objects USING btree (expires_at) WHERE (expires_at IS NOT NULL);
+
+CREATE UNIQUE INDEX index_storage_objects_on_folder_and_file_name ON storage_objects USING btree (project_id, folder_id, file_name) NULLS NOT DISTINCT WHERE (status = 1);
+
+CREATE INDEX index_storage_objects_on_folder_id ON storage_objects USING btree (folder_id);
 
 CREATE INDEX index_storage_objects_on_project_id_and_status ON storage_objects USING btree (project_id, status);
 
@@ -2109,6 +2145,12 @@ ALTER TABLE ONLY inline_reference_values
 
 ALTER TABLE ONLY runtime_parameter_definitions
     ADD CONSTRAINT fk_rails_260318ad67 FOREIGN KEY (runtime_function_definition_id) REFERENCES runtime_function_definitions(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY storage_folders
+    ADD CONSTRAINT fk_rails_27543d58cb FOREIGN KEY (project_id) REFERENCES namespace_projects(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY storage_folders
+    ADD CONSTRAINT fk_rails_288db0f3ed FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY function_definitions
     ADD CONSTRAINT fk_rails_2b9456e278 FOREIGN KEY (runtime_module_id) REFERENCES runtime_modules(id) ON DELETE CASCADE;
@@ -2236,11 +2278,17 @@ ALTER TABLE ONLY namespace_member_roles
 ALTER TABLE ONLY namespace_role_abilities
     ADD CONSTRAINT fk_rails_6f3304b078 FOREIGN KEY (namespace_role_id) REFERENCES namespace_roles(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY storage_objects
+    ADD CONSTRAINT fk_rails_706f3fb233 FOREIGN KEY (folder_id) REFERENCES storage_folders(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY data_types
     ADD CONSTRAINT fk_rails_70e5bacc8c FOREIGN KEY (runtime_module_id) REFERENCES runtime_modules(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY data_type_rules
     ADD CONSTRAINT fk_rails_7759633ff8 FOREIGN KEY (data_type_id) REFERENCES data_types(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY storage_folders
+    ADD CONSTRAINT fk_rails_7888ccb092 FOREIGN KEY (parent_id) REFERENCES storage_folders(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY inline_reference_values
     ADD CONSTRAINT fk_rails_78d76b86a9 FOREIGN KEY (node_parameter_id) REFERENCES node_parameters(id) ON DELETE CASCADE;

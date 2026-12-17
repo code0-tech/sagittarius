@@ -58,8 +58,8 @@ RSpec.describe StorageObjectPolicy do
 
       it { is_expected.to be_allowed(:read_storage_object) }
       it { is_expected.to be_allowed(:create_storage_object) }
-      it { is_expected.to be_disallowed(:delete_storage_object) }
-      it { is_expected.to be_disallowed(:update_storage_object) }
+      it { is_expected.to be_allowed(:delete_storage_object) }
+      it { is_expected.to be_allowed(:update_storage_object) }
     end
 
     context 'when assigned to another project only' do
@@ -67,6 +67,7 @@ RSpec.describe StorageObjectPolicy do
 
       it { is_expected.to be_disallowed(:read_storage_object) }
       it { is_expected.to be_disallowed(:create_storage_object) }
+      it { is_expected.to be_disallowed(:delete_storage_object) }
     end
   end
 end

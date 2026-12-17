@@ -14,6 +14,7 @@ RSpec.describe 'storageObjectsUpdate Mutation' do
             id
             fileName
             expiresAt
+            path
           }
         }
       }
@@ -43,6 +44,38 @@ RSpec.describe 'storageObjectsUpdate Mutation' do
       expect(graphql_data_at(:storage_objects_update, :storage_object, :expires_at)).to be_nil
       expect(storage_object.reload.expires_at).to be_nil
       expect(storage_object.file_name).not_to eq('renamed.txt')
+    end
+  end
+
+  context 'when moving the file into a folder' do
+    let(:folder) { create(:storage_folder, project: project, name: 'inbox') }
+    let(:input) { { id: storage_object.to_global_id.to_s, folderId: folder.to_global_id.to_s } }
+
+    it 'moves it and keeps its id' do
+      expect(graphql_data_at(:storage_objects_update, :storage_object, :id)).to eq(storage_object.to_global_id.to_s)
+      expect(graphql_data_at(:storage_objects_update, :storage_object, :path))
+        .to eq("/inbox/#{storage_object.file_name}")
+    end
+  end
+
+  context 'when moving the file to the root with an explicit null' do
+    let(:storage_object) do
+      create(:storage_object, :committed, project: project, folder: create(:storage_folder, project: project))
+    end
+    let(:input) { { id: storage_object.to_global_id.to_s, folderId: nil } }
+
+    it { expect(storage_object.reload.folder).to be_nil }
+  end
+
+  context 'when the new name is taken in the folder' do
+    let(:input) { { id: storage_object.to_global_id.to_s, fileName: 'taken.txt' } }
+    let(:storage_object) do
+      create(:storage_object, :committed, project: project, file_name: 'taken.txt')
+      create(:storage_object, :committed, project: project)
+    end
+
+    it 'returns the error code' do
+      expect(graphql_data_at(:storage_objects_update, :errors, :error_code)).to eq(['STORAGE_NAME_TAKEN'])
     end
   end
 
