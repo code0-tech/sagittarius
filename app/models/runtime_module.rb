@@ -21,7 +21,7 @@ class RuntimeModule < ApplicationRecord
   validates :identifier, presence: true,
                          length: { maximum: 50 },
                          uniqueness: { case_sensitive: false, scope: :runtime_id }
-  validates :documentation, length: { maximum: 200 }, exclusion: { in: [nil] }
+  validates :documentation, length: { maximum: 2000 }, exclusion: { in: [nil] }
   validates :author, length: { maximum: 200 }, exclusion: { in: [nil] }
   validates :icon, length: { maximum: 100 }
   validates :definition_source, length: { maximum: 50 }

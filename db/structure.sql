@@ -1157,7 +1157,7 @@ CREATE TABLE runtime_modules (
     CONSTRAINT check_3f8395fc6a CHECK ((char_length(icon) <= 100)),
     CONSTRAINT check_436ae79860 CHECK ((char_length(definition_source) <= 50)),
     CONSTRAINT check_59e12f7f02 CHECK ((char_length(author) <= 200)),
-    CONSTRAINT check_d169c23c07 CHECK ((char_length(documentation) <= 200))
+    CONSTRAINT check_d169c23c07 CHECK ((char_length(documentation) <= 2000))
 );
 
 CREATE SEQUENCE runtime_modules_id_seq
