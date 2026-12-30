@@ -15,7 +15,7 @@ RSpec.describe Namespaces::Projects::Flows::TriggerExecutionService do
   let(:current_user) { create(:user) }
   let(:runtime) { create(:runtime) }
   let(:project) { create(:namespace_project, primary_runtime: runtime) }
-  let(:flow) { create(:flow, project: project) }
+  let(:flow) { create(:flow, project: project, validation_status: :valid) }
   let(:input) { { 'value' => 42 } }
 
   before do
@@ -51,6 +51,42 @@ RSpec.describe Namespaces::Projects::Flows::TriggerExecutionService do
         expect(request.execution_identifier).to eq(service_response.payload)
         expect(request.body.to_ruby(true)).to eq(input)
       end
+    end
+
+    it 'sends the latest flow when the runtime assignment is compatible' do
+      create(:namespace_project_runtime_assignment, namespace_project: project, runtime: runtime, compatible: true)
+      current_flow = Flow.find(flow.id)
+      current_flow.update!(name: 'Edited flow')
+
+      service_response
+
+      expect(ExecutionHandler).to have_received(:send_execution_request)
+        .with(runtime.id, have_attributes(flow: current_flow.to_grpc))
+    end
+
+    it 'omits the flow when only a different runtime is assigned' do
+      create(:namespace_project_runtime_assignment, namespace_project: project, compatible: true)
+
+      service_response
+
+      expect(ExecutionHandler).to have_received(:send_execution_request).with(runtime.id, have_attributes(flow: nil))
+    end
+
+    it 'omits the flow when the runtime assignment is incompatible' do
+      create(:namespace_project_runtime_assignment, namespace_project: project, runtime: runtime, compatible: false)
+
+      service_response
+
+      expect(ExecutionHandler).to have_received(:send_execution_request).with(runtime.id, have_attributes(flow: nil))
+    end
+
+    it 'omits the flow when it is no longer valid' do
+      create(:namespace_project_runtime_assignment, namespace_project: project, runtime: runtime, compatible: true)
+      Flow.find(flow.id).update!(validation_status: :invalid)
+
+      service_response
+
+      expect(ExecutionHandler).to have_received(:send_execution_request).with(runtime.id, have_attributes(flow: nil))
     end
 
     context 'when the runtime is not connected to the gateway' do

@@ -16,6 +16,8 @@ module Namespaces
         end
 
         def execute
+          flow.reload
+
           unless Ability.allowed?(current_authentication, :trigger_execution, flow)
             return ServiceResponse.error(message: 'Missing permission', error_code: :missing_permission)
           end
@@ -27,6 +29,10 @@ module Namespaces
             execution_identifier: execution_identifier,
             body: Tucana::Shared::Value.from_ruby(input)
           )
+
+          if flow.validation_status_valid? && flow.project.runtime_assignments.compatible.exists?(runtime: runtime)
+            execution_request.flow = flow.to_grpc
+          end
 
           ExecutionHandler.send_execution_request(runtime.id, execution_request)
 
