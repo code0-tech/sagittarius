@@ -17,6 +17,9 @@ class DataType < ApplicationRecord
   has_translation :display_messages, purpose: :display_message
   has_translation :aliases, purpose: :alias
 
+  # Everything to_grpc reads.
+  scope :preload_for_grpc, -> { preload(:names, :rules, :referenced_data_types, :display_messages, :aliases) }
+
   validates :identifier, presence: true, length: { maximum: 200 },
                          uniqueness: { case_sensitive: false, scope: :runtime_id }
   validates :type, presence: true, length: { maximum: 65_536 }

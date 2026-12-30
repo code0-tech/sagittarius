@@ -13,10 +13,8 @@ module Namespaces
         def execute
           runtime = flow.project.primary_runtime
 
-          function_definitions = FunctionDefinition
-                                 .where(runtime: runtime)
-                                 .preload(:runtime_function_definition)
-          data_types = DataType.where(runtime: runtime)
+          function_definitions = FunctionDefinition.where(runtime: runtime).preload_for_grpc
+          data_types = DataType.where(runtime: runtime).preload_for_grpc
 
           flow_grpc = flow.to_grpc
           function_definitions_grpc = function_definitions.map(&:to_grpc)

@@ -23,6 +23,15 @@ class FunctionDefinition < ApplicationRecord
     where(id: SubFlow.where(node_parameter: node_parameters).select(:function_definition_id))
   }
 
+  # Everything to_grpc reads. Without it, each definition costs a dozen queries.
+  scope :preload_for_grpc, lambda {
+    preload(
+      :names, :descriptions, :documentations, :deprecation_messages, :display_messages, :aliases,
+      runtime_function_definition: :referenced_data_types,
+      parameter_definitions: %i[runtime_parameter_definition names descriptions documentations]
+    )
+  }
+
   validates :identifier, presence: true, uniqueness: { case_sensitive: false, scope: :runtime_id }
   validates :design, length: { maximum: 200 }
 
@@ -31,7 +40,7 @@ class FunctionDefinition < ApplicationRecord
   def to_grpc
     Tucana::Shared::FunctionDefinition.new(
       runtime_name: identifier,
-      parameter_definitions: parameter_definitions.ordered.map(&:to_grpc),
+      parameter_definitions: ordered_parameter_definitions.map(&:to_grpc),
       signature: runtime_function_definition.signature,
       throws_error: runtime_function_definition.throws_error,
       name: names.map(&:to_grpc),
@@ -47,5 +56,14 @@ class FunctionDefinition < ApplicationRecord
       runtime_definition_name: runtime_function_definition.runtime_name,
       design: design
     )
+  end
+
+  # Sorts in memory, as the `ordered` scope would query again even if the parameters are loaded.
+  # A removed parameter keeps its position, so the active one at the same position goes first.
+  def ordered_parameter_definitions
+    parameter_definitions.sort_by do |definition|
+      runtime_definition = definition.runtime_parameter_definition
+      [runtime_definition.position, runtime_definition.removed_at ? 1 : 0, definition.id]
+    end
   end
 end

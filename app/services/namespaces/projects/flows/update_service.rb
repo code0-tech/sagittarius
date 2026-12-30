@@ -168,7 +168,7 @@ module Namespaces
         end
 
         def update_node_parameters(t, current_node, current_node_input, all_nodes)
-          parameter_definitions = current_node.function_definition.parameter_definitions.ordered.to_a
+          parameter_definitions = current_node.function_definition.ordered_parameter_definitions
           parameters_input = current_node_input.parameters
 
           if parameters_input.count > parameter_definitions.count

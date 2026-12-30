@@ -21,7 +21,8 @@ module Types
     field :flow_types, Types::FlowTypeType.connection_type, null: false, description: 'Flow types of the runtime module'
     field :function_definitions, Types::FunctionDefinitionType.connection_type,
           null: false,
-          description: 'Function definitions of the runtime module'
+          description: 'Function definitions of the runtime module',
+          extras: [:lookahead]
     field :icon, String, null: true, description: 'Icon of the runtime module'
     field :identifier, String, null: false, description: 'Identifier of the runtime module'
     field :names, [Types::TranslationType], null: true, description: 'Names of the runtime module'
@@ -39,5 +40,27 @@ module Types
 
     id_field RuntimeModule
     timestamps
+
+    # The flow builder loads all functions at once. Permission checks read the runtime of every
+    # function and parameter, so these are always preloaded for the selected fields.
+    lookahead_field :function_definitions,
+                    base_scope: ->(object) { object.function_definitions },
+                    lookaheads: [{ runtime_function_definition: :runtime }],
+                    conditional_lookaheads: {
+                      runtime: :runtime,
+                      runtime_module: :runtime_module,
+                      names: :names,
+                      aliases: :aliases,
+                      descriptions: :descriptions,
+                      documentations: :documentations,
+                      display_messages: :display_messages,
+                      deprecation_messages: :deprecation_messages,
+                      parameter_definitions: {
+                        parameter_definitions: [
+                          :names, :descriptions, :documentations,
+                          { runtime_parameter_definition: { runtime_function_definition: :runtime } }
+                        ],
+                      },
+                    }
   end
 end

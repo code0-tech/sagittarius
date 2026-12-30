@@ -10,7 +10,8 @@ module Types
 
     field :parameter_definitions, Types::ParameterDefinitionType.connection_type,
           null: true,
-          description: 'Parameters of the function'
+          description: 'Parameters of the function',
+          method: :ordered_parameter_definitions
 
     field :aliases, [Types::TranslationType], null: true, description: 'Name of the function'
     field :descriptions, [Types::TranslationType], null: true, description: 'Description of the function'
@@ -53,10 +54,6 @@ module Types
 
     id_field FunctionDefinition
     timestamps
-
-    def parameter_definitions
-      object.parameter_definitions.ordered
-    end
 
     def signature
       object.runtime_function_definition&.signature
